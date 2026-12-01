@@ -186,11 +186,6 @@ async def async_main():
         console.print(f"[bold red]Error running com list:[/bold red] {e}")
         sys.exit(1)
 
-    # Display grouped commands table directly
-    console.print()
-    console.print(render_grouped_commands_table(parsed_cmds))
-    console.print()
-
     session = SessionContext(
         settings=settings,
         console=console,
@@ -200,25 +195,16 @@ async def async_main():
     model = get_model(settings)
     orchestrator = create_orchestrator_agent(model=model)
 
-    # Prepare startup turn prompt
-    startup_prompt = (
-        f"The CLI just started. The available commands grouped by category have already been rendered in a table for the user:\n\n"
-        f"```text\n{raw_list}\n```\n\n"
-        f"Briefly acknowledge the session start (in 1-2 friendly sentences) and ask the user what they would like to do."
-    )
-
     message_history = []
 
-    with track_status(session, "[bold green]Loading commands and preparing agent menu...[/bold green]"):
-        startup_res = await orchestrator.run(
-            startup_prompt,
-            deps=session,
-            message_history=message_history,
-        )
-        message_history = startup_res.all_messages()
+    welcome_message = (
+        "Welcome! I'm ready to help you explore commands across research, astronomy, biology, "
+        "chemistry, physics, geopolitics, mythology, content, CRM, and text tools. "
+        "What would you like to do? You can reference a command by number, name, or just tell me what you need."
+    )
 
     console.print()
-    console.print(Markdown(str(startup_res.output)))
+    console.print(welcome_message)
     console.print()
 
     # If single shot execution was requested via -c / --once
