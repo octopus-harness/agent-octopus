@@ -58,8 +58,8 @@ def test_specialists_mapping():
             assert server in mcp_defs, f"Specialist {spec_name} requires missing MCP server {server}"
 
 
-def test_mythology_knowledge_planning_prompt():
-    mythology_spec = SPECIALISTS["mythology_knowledge"]
+def test_mythologist_planning_prompt():
+    mythology_spec = SPECIALISTS["mythologist"]
     assert "Recommended Next Steps & Actions" in mythology_spec.system_prompt
     assert "find_counterparts" in mythology_spec.system_prompt
     assert "compute_clusters" in mythology_spec.system_prompt
@@ -408,7 +408,7 @@ async def test_execute_specialist_handoff_recovers_from_context_window_exceeded(
     mock_ctx.deps = session
 
     req = HandoffRequest(
-        specialist="mythology_knowledge",
+        specialist="mythologist",
         task="compute_clusters(level=6)",
     )
 
@@ -423,7 +423,7 @@ async def test_execute_specialist_handoff_recovers_from_context_window_exceeded(
 
                 result = await execute_specialist_handoff(mock_ctx, req)
                 assert "context window limit was exceeded" in result.output
-                assert result.specialist == "mythology_knowledge"
+                assert result.specialist == "mythologist"
                 assert len(session.shared_ledger) == 1
                 assert "Context window exceeded" in session.shared_ledger[0].summary
 
@@ -442,10 +442,10 @@ async def test_delegate_to_specialist_handles_unexpected_error():
     with patch("agent_octopus.orchestrator.execute_specialist_handoff", side_effect=RuntimeError("Connection exploded")):
         output = await delegate_tool.function(
             mock_ctx,
-            specialist="mythology_knowledge",
+            specialist="mythologist",
             task="Some task",
         )
-        assert "Specialist [mythology_knowledge] failed with error: Connection exploded" in output
+        assert "Specialist [mythologist] failed with error: Connection exploded" in output
 
 
 @pytest.mark.asyncio
@@ -455,12 +455,12 @@ async def test_execute_specialist_handoff_preserves_expanded_ledger_context():
     mock_ctx = MagicMock()
     mock_ctx.deps = session
 
-    # Add a large output from mythology_knowledge (2,000 chars)
+    # Add a large output from mythologist (2,000 chars)
     large_output = "Atum Egyptian Creator Deity Analysis. " * 50  # ~2,000 chars
     from agent_octopus.models import HandoffResult
     session.shared_ledger.append(
         HandoffResult(
-            specialist="mythology_knowledge",
+            specialist="mythologist",
             command_name="god_find",
             summary="Atum research profile",
             output=large_output,

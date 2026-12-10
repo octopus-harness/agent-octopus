@@ -15,7 +15,7 @@ from agent_octopus.specialists import execute_specialist_handoff, SPECIALISTS
 
 
 CINDERBLOCK_SAVE_COMMANDS: dict[str, str] = {
-    "mythology_knowledge": "god_save_research",
+    "mythologist": "god_save_research",
     "astronomer": "astronomer_save_research",
     "biologist": "biologist_save_research",
     "chemist": "chemist_save_research",
@@ -72,7 +72,7 @@ Key Responsibilities:
    - When a request or command requires action with tools or data, use the `delegate_to_specialist` tool.
    - Map commands to specialists:
      * $$readable_text, $$readable_summary -> readability
-     * $$god_find, mythology queries, and Syncretica analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> mythology_knowledge
+     * $$god_find, mythology queries, and Syncretica analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> mythologist
      * $$astronomer_find, astronomy queries, and Astronomer analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> astronomer
      * $$biologist_find, biology queries, and Biologist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> biologist
      * $$chemist_find, chemistry queries, and Chemist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> chemist

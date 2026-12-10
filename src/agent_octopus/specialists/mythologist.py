@@ -1,7 +1,7 @@
 from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
-    name="mythology_knowledge",
+    name="mythologist",
     description="Specialist in comparative mythology, gods, myths and counterparts.",
     mcp_servers=["syncretica"],
     system_prompt=(
