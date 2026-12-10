@@ -36,9 +36,7 @@ def test_readability_enhanced_registry():
         assert name in READABILITY_ENHANCED_SPECIALISTS
 
     assert SPECIALISTS["readability"].apply_readability_pass is False
-    assert SPECIALISTS["book_rhino"].apply_readability_pass is False
     assert "readability" not in READABILITY_ENHANCED_SPECIALISTS
-    assert "book_rhino" not in READABILITY_ENHANCED_SPECIALISTS
 
 
 @pytest.mark.asyncio
@@ -140,11 +138,11 @@ async def test_non_registered_specialist_skips_readability():
     mock_ctx.deps = session
 
     req = HandoffRequest(
-        specialist="book_rhino",
-        task="Architect novel world taxonomy",
+        specialist="content_productivity",
+        task="Generate content prompt",
     )
 
-    raw_output = "Novel taxonomy complete."
+    raw_output = "Content prompt complete."
 
     mock_run_result = MagicMock()
     mock_run_result.output = raw_output

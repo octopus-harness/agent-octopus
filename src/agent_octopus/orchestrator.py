@@ -74,14 +74,12 @@ Key Responsibilities:
      * $$add_research, $$god_save_research, $$astronomer_save_research, $$biologist_save_research, $$chemist_save_research, $$physicist_save_research, $$statesman_save_research, saving research notes, and NoteKing note persistence -> ALWAYS research_notes
      * $$readable_text, $$readable_summary -> readability
      * $$content_prompt -> content_productivity
-     * $$leads_get, $$leads_in_progress, $$leads_merge -> leads_crm
      * $$god_find, mythology queries, and Syncretica analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> mythology_knowledge
      * $$astronomer_find, astronomy queries, and Astronomer analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> astronomer
      * $$biologist_find, biology queries, and Biologist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> biologist
      * $$chemist_find, chemistry queries, and Chemist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> chemist
      * $$physicist_find, physics queries, and Physicist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> physicist
      * $$statesman_find, geopolitics queries, and Statesman analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> statesman
-     * Other domain requests (novel architecture, OSINT, songbooks) -> book_rhino, macronx, evox
    - CRITICAL ROUTING RULE FOR RESEARCH PERSISTENCE:
      * Step 6 of recommended actions ("Research Persistence: $$<domain>_save_research") or ANY request to save research, notes, or findings into NoteKing or the Research project MUST ALWAYS be delegated to `research_notes`, NEVER to `mythology_knowledge`, `astronomer`, `biologist`, `chemist`, `physicist`, or `statesman`.
      * The Cinderblock domain specialists ONLY connect to their respective domain platforms and CANNOT interact with NoteKing or save notes.

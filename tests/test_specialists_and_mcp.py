@@ -39,9 +39,6 @@ def test_mcp_config_loading():
         "chemist",
         "physicist",
         "statesman",
-        "book-rhino",
-        "macronx",
-        "evox",
     ]
     for s in expected_servers:
         assert s in mcp_defs, f"Missing MCP server config for {s}"
@@ -50,7 +47,7 @@ def test_mcp_config_loading():
 
 
 def test_specialists_mapping():
-    assert len(SPECIALISTS) == 13
+    assert len(SPECIALISTS) == 9
     assert "readability" in SPECIALISTS
     assert SPECIALISTS["readability"].mcp_servers == ["memorable"]
     mcp_defs = load_mcp_config("mcp_config.json")
