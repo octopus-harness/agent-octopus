@@ -61,7 +61,7 @@ It is designed to solve a fundamental problem in LLM productivity: **prompt rot 
 
 1. **Deterministic Runbooks over Copy-Pasted Prompts**: Workflows are defined in version-controlled Markdown files managed by `com` (`octo-com`). Steps are explicit, reliable, and testable.
 2. **Variable Interpolation**: IDs, project keys, and template hashes live in `~/.config/octo-com/vars.yml` (e.g. `{{content_ideas_list_id}}`, `{{research_project_id}}`), preventing manual ID lookups.
-3. **Category-to-Specialist Isolation**: Tools are strictly sandboxed. The `research_notes` specialist only sees `noteking` and `memorable` tools; the `leads_crm` specialist only connects to `ninja-crm`. This prevents hallucinated tool calls and keeps token counts lean.
+3. **Category-to-Specialist Isolation**: Tools are strictly sandboxed. The `readability` specialist only sees `memorable` tools; the `mythology_knowledge` specialist only connects to `syncretica` and `wikidata`. This prevents hallucinated tool calls and keeps token counts lean.
 4. **On-Demand MCP Lifecycles**: MCP server processes are booted via `AsyncExitStack` only during specialist execution and cleaned up immediately when the task finishes.
 5. **Cross-Specialist Shared Ledger**: Specialists can build on work produced by prior turns in the same session without polluting subsequent agent contexts (e.g. `$$leads_get` -> `$$leads_in_progress` -> `$$leads_merge`).
 6. **Interactive Human-in-the-Loop Prompts**: Specialists can pause mid-runbook and invoke `ask_user_interactive` (`question` tool) with Rich-formatted tables for confirmation or user input before executing mutations.
@@ -110,18 +110,12 @@ Agent Octopus comes pre-configured with **12 Specialists** handling **15 distinc
 
 | Specialist Agent | Category | Default Commands | MCP Servers Glued | Primary Capabilities |
 |---|---|---|---|---|
-| **`research_notes`** | `research`, `general` | `$$add_research`, `$$readable_summary`, `$$god_save_research` | `noteking`, `memorable` | Summarizes research in the user's voice, queries architectural guidelines and vector memories in Memorable, manages Markdown notes and projects in NoteKing. |
-| **`content_productivity`** | `content` | `$$content_prompt` | `doer`, `devbook` | Manages developer checklist backlogs in Doer, selects content ideas, retrieves prompt templates with `{{variable}}` substitution from Devbook, merges outputs. |
-| **`leads_crm`** | `crm` | `$$leads_get`, `$$leads_in_progress`, `$$leads_merge` | `ninja-crm` | Full-cycle sales execution: queries coaching/recruiting leads, advances lead statuses, drafts outreach, and merges leads against outreach templates in Ninja CRM. |
 | **`mythology_knowledge`** | `mythology` | `$$god_find`, `$$god_save_research` | `syncretica`, `wikidata` | Cross-cultural deity lookups and 1024-dim `pgvector` manifold queries in Syncretica; local Wikidata Truthy knowledge grounding and entity disambiguation via QLever. |
 | **`astronomer`** | `science` | Domain requests | `astronomer` | Computational research platform for comparative astrophysics, cosmic structures, star systems, celestial body manifolds, and pgvector clustering. |
 | **`biologist`** | `science` | Domain requests | `biologist` | Computational research platform for comparative biology, ecology, organismal taxonomy, biomes, species manifolds, and evolutionary convergence inquiries. |
 | **`chemist`** | `science` | Domain requests | `chemist` | Computational research platform for comparative chemistry, molecular structures, functional group manifolds, and synthesis report generation. |
 | **`physicist`** | `science` | Domain requests | `physicist` | Computational research platform for comparative particle physics, subatomic particles, quantum state manifolds, and quantum cluster synthesis monographs. |
 | **`statesman`** | `governance` | Domain requests | `statesman` | Computational research platform for comparative geopolitics, statecraft, urban power centers, cross-continental catalogs, and pgvector cosine distance manifolds. |
-| **`book_rhino`** | `creative` | Domain requests | `book-rhino` | AI-assisted novel architecture, worldbuilding, character taxonomies, Sidekiq asynchronous AI generation pipelines, and compiled Markdown manuscript generation. |
-| **`macronx`** | `osint` | Domain requests | `macronx` | Personal Open-Source Intelligence (OSINT) intake and analysis pipeline: raw signal ingestion, multimodal attachments (IMINT/audio), inbox triage, and Executive Intelligence Briefs (EIB). |
-| **`evox`** | `music` | Domain requests | `evox` | Structured Song AST compiler and PDF songbook generation engine with aligned chords, multi-column lyrics, and automated Table of Contents. |
 
 ---
 
@@ -179,9 +173,7 @@ Add your server's transport definition in `mcp_config.json`:
 1. **Define the specialist identifier** in `src/agent_octopus/models.py`:
    ```python
    SpecialistName = Literal[
-       "research_notes",
-       "content_productivity",
-       "leads_crm",
+       "mythology_knowledge",
        "dev_triage",  # <-- Your new specialist
        # ...
    ]

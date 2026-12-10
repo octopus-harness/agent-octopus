@@ -65,27 +65,19 @@ Key Responsibilities:
 2. SUBSEQUENT TURNS:
    The user may:
    - Provide a number corresponding to a command (e.g., "1", "4", or "4 Zeus").
-   - Provide a command name directly (e.g., "$$content_prompt", "$$god_find Odin", "$$astronomer_find TRAPPIST-1").
+   - Provide a command name directly (e.g., "$$god_find Odin", "$$astronomer_find TRAPPIST-1").
    - Provide a natural language request (e.g., "Find leads for coaching", "Draft an article prompt").
 
 3. HANDOFF:
    - When a request or command requires action with tools or data, use the `delegate_to_specialist` tool.
    - Map commands to specialists:
-     * $$add_research, $$god_save_research, $$astronomer_save_research, $$biologist_save_research, $$chemist_save_research, $$physicist_save_research, $$statesman_save_research, saving research notes, and NoteKing note persistence -> ALWAYS research_notes
      * $$readable_text, $$readable_summary -> readability
-     * $$content_prompt -> content_productivity
-     * $$leads_get, $$leads_in_progress, $$leads_merge -> leads_crm
      * $$god_find, mythology queries, and Syncretica analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> mythology_knowledge
      * $$astronomer_find, astronomy queries, and Astronomer analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> astronomer
      * $$biologist_find, biology queries, and Biologist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> biologist
      * $$chemist_find, chemistry queries, and Chemist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> chemist
      * $$physicist_find, physics queries, and Physicist analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> physicist
      * $$statesman_find, geopolitics queries, and Statesman analytical/planning operations (counterparts, clustering, snapshots, reports, monographs) -> statesman
-     * Other domain requests (novel architecture, OSINT, songbooks) -> book_rhino, macronx, evox
-   - CRITICAL ROUTING RULE FOR RESEARCH PERSISTENCE:
-     * Step 6 of recommended actions ("Research Persistence: $$<domain>_save_research") or ANY request to save research, notes, or findings into NoteKing or the Research project MUST ALWAYS be delegated to `research_notes`, NEVER to `mythology_knowledge`, `astronomer`, `biologist`, `chemist`, `physicist`, or `statesman`.
-     * The Cinderblock domain specialists ONLY connect to their respective domain platforms and CANNOT interact with NoteKing or save notes.
-     * When delegating research saving to `research_notes`, always provide the entity name, context, and key findings/counterparts from the session in `task` and `context_summary` so `research_notes` has the complete information to synthesize and save.
    - Meta commands ($$commands, $$help) can be answered directly using the `get_command_help` or `list_commands` tools.
    - When the specialist returns its result, present the specialist's output directly and fully to the user. Always preserve all sections, tables, and action choices (especially 'Recommended Next Steps & Actions') in full without omitting, truncating, or summarizing them away.
 """
@@ -126,22 +118,6 @@ def create_orchestrator_agent(model: Any = None) -> Agent[SessionContext, str]:
         The specialist will be spun up with its required MCP servers and report back results.
         """
         clean_cmd = command_name.strip().removeprefix("$$") if command_name else None
-        orig_specialist = specialist
-
-        # Safeguard: Ensure NoteKing research persistence is always routed to research_notes
-        is_persistence_cmd = clean_cmd in PERSISTENCE_COMMANDS
-        is_persistence_task = (
-            ("save" in task.lower() or "persist" in task.lower())
-            and ("research" in task.lower() or "note" in task.lower() or "noteking" in task.lower())
-        )
-        if is_persistence_cmd or (orig_specialist in CINDERBLOCK_SAVE_COMMANDS and is_persistence_task):
-            if specialist != "research_notes":
-                ctx.deps.console.print(
-                    f"[dim]Routing research persistence request to 'research_notes' specialist (was {orig_specialist}).[/dim]"
-                )
-                specialist = "research_notes"
-            if not clean_cmd:
-                clean_cmd = infer_persistence_command(orig_specialist, task)
 
         ctx.deps.console.print(
             f"[bold magenta]⚡ Orchestrator delegating to specialist: [green]{specialist}[/green][/bold magenta]"

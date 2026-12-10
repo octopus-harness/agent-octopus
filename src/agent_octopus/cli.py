@@ -199,7 +199,7 @@ async def async_main():
 
     welcome_message = (
         "Welcome! I'm ready to help you explore commands across research, astronomy, biology, "
-        "chemistry, physics, geopolitics, mythology, content, CRM, and text tools. "
+        "chemistry, physics, geopolitics, mythology, and text tools. "
         "What would you like to do? You can reference a command by number, name, or just tell me what you need."
     )
 
