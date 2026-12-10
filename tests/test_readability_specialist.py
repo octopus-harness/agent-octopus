@@ -138,11 +138,11 @@ async def test_non_registered_specialist_skips_readability():
     mock_ctx.deps = session
 
     req = HandoffRequest(
-        specialist="content_productivity",
-        task="Generate content prompt",
+        specialist="readability",
+        task="Rewrite text for readability",
     )
 
-    raw_output = "Content prompt complete."
+    raw_output = "Readable text complete."
 
     mock_run_result = MagicMock()
     mock_run_result.output = raw_output

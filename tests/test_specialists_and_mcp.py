@@ -47,7 +47,7 @@ def test_mcp_config_loading():
 
 
 def test_specialists_mapping():
-    assert len(SPECIALISTS) == 9
+    assert len(SPECIALISTS) == 8
     assert "readability" in SPECIALISTS
     assert SPECIALISTS["readability"].mcp_servers == ["memorable"]
     mcp_defs = load_mcp_config("mcp_config.json")

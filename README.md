@@ -111,7 +111,6 @@ Agent Octopus comes pre-configured with **12 Specialists** handling **15 distinc
 | Specialist Agent | Category | Default Commands | MCP Servers Glued | Primary Capabilities |
 |---|---|---|---|---|
 | **`research_notes`** | `research`, `general` | `$$add_research`, `$$readable_summary`, `$$god_save_research` | `noteking`, `memorable` | Summarizes research in the user's voice, queries architectural guidelines and vector memories in Memorable, manages Markdown notes and projects in NoteKing. |
-| **`content_productivity`** | `content` | `$$content_prompt` | `doer`, `devbook` | Manages developer checklist backlogs in Doer, selects content ideas, retrieves prompt templates with `{{variable}}` substitution from Devbook, merges outputs. |
 | **`mythology_knowledge`** | `mythology` | `$$god_find`, `$$god_save_research` | `syncretica`, `wikidata` | Cross-cultural deity lookups and 1024-dim `pgvector` manifold queries in Syncretica; local Wikidata Truthy knowledge grounding and entity disambiguation via QLever. |
 | **`astronomer`** | `science` | Domain requests | `astronomer` | Computational research platform for comparative astrophysics, cosmic structures, star systems, celestial body manifolds, and pgvector clustering. |
 | **`biologist`** | `science` | Domain requests | `biologist` | Computational research platform for comparative biology, ecology, organismal taxonomy, biomes, species manifolds, and evolutionary convergence inquiries. |
@@ -176,7 +175,6 @@ Add your server's transport definition in `mcp_config.json`:
    ```python
    SpecialistName = Literal[
        "research_notes",
-       "content_productivity",
        "dev_triage",  # <-- Your new specialist
        # ...
    ]

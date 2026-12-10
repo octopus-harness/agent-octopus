@@ -8,7 +8,6 @@ from agent_octopus.config import Settings
 
 SpecialistName = Literal[
     "research_notes",
-    "content_productivity",
     "mythology_knowledge",
     "readability",
     "astronomer",
