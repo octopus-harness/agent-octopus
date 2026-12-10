@@ -47,7 +47,7 @@ def test_mcp_config_loading():
 
 
 def test_specialists_mapping():
-    assert len(SPECIALISTS) == 8
+    assert len(SPECIALISTS) == 7
     assert "readability" in SPECIALISTS
     assert SPECIALISTS["readability"].mcp_servers == ["memorable"]
     mcp_defs = load_mcp_config("mcp_config.json")
@@ -449,102 +449,6 @@ async def test_delegate_to_specialist_handles_unexpected_error():
 
 
 @pytest.mark.asyncio
-async def test_delegate_to_specialist_reroutes_research_persistence_to_research_notes():
-    console = Console(quiet=True)
-    session = SessionContext(settings=load_settings(), console=console)
-    mock_ctx = MagicMock()
-    mock_ctx.deps = session
-
-    orchestrator = create_orchestrator_agent()
-    delegate_tool = orchestrator._function_toolset.tools["delegate_to_specialist"]
-
-    with patch("agent_octopus.orchestrator.execute_specialist_handoff") as mock_handoff:
-        mock_handoff.return_value = MagicMock(specialist="research_notes", output="Note saved")
-
-        # 1. Direct command name: god_save_research
-        await delegate_tool.function(
-            mock_ctx,
-            specialist="mythology_knowledge",
-            task="Summarize and save Atum research",
-            command_name="god_save_research",
-        )
-        assert mock_handoff.call_count == 1
-        req1 = mock_handoff.call_args[0][1]
-        assert req1.specialist == "research_notes"
-        assert req1.command_name == "god_save_research"
-
-        # 2. Command name with $$ prefix: $$god_save_research
-        await delegate_tool.function(
-            mock_ctx,
-            specialist="mythology_knowledge",
-            task="Persist findings to research project",
-            command_name="$$god_save_research",
-        )
-        assert mock_handoff.call_count == 2
-        req2 = mock_handoff.call_args[0][1]
-        assert req2.specialist == "research_notes"
-        assert req2.command_name == "god_save_research"
-
-        # 3. Natural language task without command_name
-        await delegate_tool.function(
-            mock_ctx,
-            specialist="mythology_knowledge",
-            task="Save research on Atum to NoteKing research project",
-        )
-        assert mock_handoff.call_count == 3
-        req3 = mock_handoff.call_args[0][1]
-        assert req3.specialist == "research_notes"
-        assert req3.command_name == "god_save_research"
-
-        # 4. Normal mythology query stays on mythology_knowledge
-        await delegate_tool.function(
-            mock_ctx,
-            specialist="mythology_knowledge",
-            task="Find a god named Odin",
-            command_name="$$god_find",
-        )
-        assert mock_handoff.call_count == 4
-        req4 = mock_handoff.call_args[0][1]
-        assert req4.specialist == "mythology_knowledge"
-        assert req4.command_name == "god_find"
-
-        # 5. All 5 new Cinderblock specialists reroute persistence to research_notes with domain command
-        domain_cases = [
-            ("astronomer", "$$astronomer_save_research", "astronomer_save_research", "Save research on TRAPPIST-1 to NoteKing"),
-            ("biologist", "$$biologist_save_research", "biologist_save_research", "Save research on Panthera leo to NoteKing"),
-            ("chemist", "$$chemist_save_research", "chemist_save_research", "Save research on Caffeine to NoteKing"),
-            ("physicist", "$$physicist_save_research", "physicist_save_research", "Save research on Higgs Boson to NoteKing"),
-            ("statesman", "$$statesman_save_research", "statesman_save_research", "Save research on Singapore to NoteKing"),
-        ]
-        expected_calls = 4
-        for orig_spec, cmd_with_prefix, expected_cmd, nl_task in domain_cases:
-            # Explicit command name
-            await delegate_tool.function(
-                mock_ctx,
-                specialist=orig_spec,
-                task=nl_task,
-                command_name=cmd_with_prefix,
-            )
-            expected_calls += 1
-            assert mock_handoff.call_count == expected_calls
-            req_explicit = mock_handoff.call_args[0][1]
-            assert req_explicit.specialist == "research_notes"
-            assert req_explicit.command_name == expected_cmd
-
-            # Natural language persistence task without command_name
-            await delegate_tool.function(
-                mock_ctx,
-                specialist=orig_spec,
-                task=nl_task,
-            )
-            expected_calls += 1
-            assert mock_handoff.call_count == expected_calls
-            req_nl = mock_handoff.call_args[0][1]
-            assert req_nl.specialist == "research_notes"
-            assert req_nl.command_name == expected_cmd
-
-
-@pytest.mark.asyncio
 async def test_execute_specialist_handoff_preserves_expanded_ledger_context():
     console = Console(quiet=True)
     session = SessionContext(settings=load_settings(), console=console)
@@ -564,9 +468,9 @@ async def test_execute_specialist_handoff_preserves_expanded_ledger_context():
     )
 
     req = HandoffRequest(
-        specialist="research_notes",
-        task="Save research to noteking",
-        command_name="god_save_research",
+        specialist="readability",
+        task="Summarize research",
+        command_name="readable_summary",
     )
 
     with patch("agent_octopus.specialists.base.load_mcp_config", return_value={

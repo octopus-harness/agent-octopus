@@ -7,7 +7,6 @@ from rich.console import Console
 from agent_octopus.config import Settings
 
 SpecialistName = Literal[
-    "research_notes",
     "mythology_knowledge",
     "readability",
     "astronomer",
