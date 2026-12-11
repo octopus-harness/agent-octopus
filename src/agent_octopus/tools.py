@@ -14,6 +14,61 @@ from agent_octopus.com_cli import run_com_list, run_com_get
 from agent_octopus.plan_parser import PlanOption
 
 
+class RestartSessionSignal(Exception):
+    """Signal raised when the user presses Ctrl+U to restart the session."""
+
+
+class ExitAppSignal(Exception):
+    """Signal raised when the user presses Ctrl+Q to exit the application."""
+
+
+SHORTCUT_BAR_HTML = "<b>Ctrl+U</b>: Switch specialist (new session)  |  <b>Ctrl+Q</b>: Exit"
+EXIT_BAR_HTML = "<b>Ctrl+Q</b>: Exit"
+
+
+def _bind_global_exit(kb: KeyBindings) -> None:
+    """Binds Ctrl+Q to exit the application."""
+
+    @kb.add("c-q")
+    def _exit(event):
+        event.app.exit(exception=ExitAppSignal())
+
+
+def make_global_key_bindings() -> KeyBindings:
+    """Creates prompt_toolkit KeyBindings with global shortcuts (Ctrl+Q)."""
+    kb = KeyBindings()
+    _bind_global_exit(kb)
+    return kb
+
+
+def make_exit_bottom_toolbar():
+    """Renders the bottom shortcut bar with only the global exit shortcut."""
+    def bottom_toolbar():
+        return HTML(EXIT_BAR_HTML)
+
+    return bottom_toolbar
+
+
+def make_repl_key_bindings() -> KeyBindings:
+    """Creates prompt_toolkit KeyBindings for the main REPL prompt."""
+    kb = KeyBindings()
+
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
+
+    _bind_global_exit(kb)
+    return kb
+
+
+def make_repl_bottom_toolbar():
+    """Renders the persistent bottom shortcut bar for the main REPL."""
+    def bottom_toolbar():
+        return HTML(SHORTCUT_BAR_HTML)
+
+    return bottom_toolbar
+
+
 def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBindings:
     """
     Creates prompt_toolkit KeyBindings allowing Up/Down arrow selection
@@ -62,6 +117,11 @@ def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBinding
         state["dismissed"] = True
         event.app.invalidate()
 
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
+
+    _bind_global_exit(kb)
     return kb
 
 
@@ -74,13 +134,13 @@ def make_plan_bottom_toolbar(options: list[PlanOption], state: dict):
         try:
             buf = get_app().current_buffer
             if buf and buf.text:
-                return None
+                return HTML(SHORTCUT_BAR_HTML)
         except Exception:
             pass
 
         idx = state.get("selected_index")
         if idx is None or state.get("dismissed"):
-            return None
+            return HTML(SHORTCUT_BAR_HTML)
 
         lines = [
             "<b>Recommended Plan</b> (Use ↑/↓ to navigate, Enter to load action, or type directly to dialogue):"
@@ -91,6 +151,7 @@ def make_plan_bottom_toolbar(options: list[PlanOption], state: dict):
                 lines.append(f" <b><ansicyan>&gt; {escaped_label}</ansicyan></b>")
             else:
                 lines.append(f"   <ansigray>{escaped_label}</ansigray>")
+        lines.append(SHORTCUT_BAR_HTML)
         return HTML("\n".join(lines))
 
     return bottom_toolbar
@@ -257,6 +318,11 @@ def make_options_key_bindings(options: list[str], state: dict) -> KeyBindings:
         state["dismissed"] = True
         event.app.invalidate()
 
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
+
+    _bind_global_exit(kb)
     return kb
 
 
@@ -269,13 +335,13 @@ def make_options_bottom_toolbar(options: list[str], state: dict):
         try:
             buf = get_app().current_buffer
             if buf and buf.text:
-                return None
+                return HTML(EXIT_BAR_HTML)
         except Exception:
             pass
 
         idx = state.get("selected_index")
         if idx is None or state.get("dismissed"):
-            return None
+            return HTML(EXIT_BAR_HTML)
 
         lines = [
             "<b>Options</b> (Use ↑/↓ to navigate, Enter to load choice, or type directly):"
@@ -286,6 +352,7 @@ def make_options_bottom_toolbar(options: list[str], state: dict):
                 lines.append(f" <b><ansicyan>&gt; {i + 1}. {escaped}</ansicyan></b>")
             else:
                 lines.append(f"   <ansigray>{i + 1}. {escaped}</ansigray>")
+        lines.append(EXIT_BAR_HTML)
         return HTML("\n".join(lines))
 
     return bottom_toolbar
