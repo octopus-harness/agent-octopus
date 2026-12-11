@@ -24,7 +24,7 @@ def test_readability_specialist_definition():
 
 def test_readability_enhanced_registry():
     cinderblock_specialists = [
-        "mythology_knowledge",
+        "mythologist",
         "astronomer",
         "biologist",
         "chemist",
@@ -109,7 +109,7 @@ async def test_mythology_handoff_triggers_readability():
     mock_ctx.deps = session
 
     req = HandoffRequest(
-        specialist="mythology_knowledge",
+        specialist="mythologist",
         command_name="god_find",
         task="Find details for Quetzalcoatl",
     )

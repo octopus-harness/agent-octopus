@@ -2,6 +2,8 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="readability",
+    com_categories=(),
+    user_selectable=False,
     description="Specialist in rewriting text into clear, readable prose or concise summaries in the user's voice using Memorable writing rules.",
     mcp_servers=["memorable"],
     system_prompt=(

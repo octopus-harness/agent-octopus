@@ -2,6 +2,7 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="astronomer",
+    com_categories=("astronomy",),
     description="Specialist in comparative astrophysics, cosmic structures, star systems, celestial body manifolds, and pgvector clustering.",
     mcp_servers=["astronomer"],
     system_prompt=(

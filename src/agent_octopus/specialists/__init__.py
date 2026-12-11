@@ -10,14 +10,14 @@ from .base import (
 from .astronomer import SPECIALIST as astronomer_specialist
 from .biologist import SPECIALIST as biologist_specialist
 from .chemist import SPECIALIST as chemist_specialist
-from .mythology_knowledge import SPECIALIST as mythology_knowledge_specialist
+from .mythologist import SPECIALIST as mythologist_specialist
 from .physicist import SPECIALIST as physicist_specialist
 from .readability import SPECIALIST as readability_specialist
 from .statesman import SPECIALIST as statesman_specialist
 
 SPECIALISTS: dict[SpecialistName, SpecialistDefinition] = {
     "readability": readability_specialist,
-    "mythology_knowledge": mythology_knowledge_specialist,
+    "mythologist": mythologist_specialist,
     "astronomer": astronomer_specialist,
     "biologist": biologist_specialist,
     "chemist": chemist_specialist,

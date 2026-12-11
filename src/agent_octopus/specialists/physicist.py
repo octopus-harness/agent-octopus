@@ -2,6 +2,7 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="physicist",
+    com_categories=("physics",),
     description="Specialist in comparative particle physics, subatomic particles, and quantum state manifolds.",
     mcp_servers=["physicist"],
     system_prompt=(

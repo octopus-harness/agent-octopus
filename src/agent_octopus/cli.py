@@ -13,9 +13,9 @@ from prompt_toolkit.history import InMemoryHistory
 from prompt_toolkit.styles import Style
 
 from agent_octopus.config import load_settings, get_model
-from agent_octopus.models import SessionContext, ComCommand
-from agent_octopus.com_cli import run_com_list, category_sort_key
-from agent_octopus.orchestrator import create_orchestrator_agent
+from agent_octopus.models import SessionContext, ComCommand, HandoffRequest, SpecialistName
+from agent_octopus.com_cli import run_com_list, category_sort_key, filter_commands_for_specialist
+from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute_specialist_handoff
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
 from agent_octopus.tools import prompt_with_plan_selector, track_status
@@ -147,11 +147,69 @@ class OctoCommandCompleter(Completer):
                 )
 
 
+def get_selectable_specialists() -> list[SpecialistDefinition]:
+    """Returns all specialists that can be selected by the user at startup."""
+    return [spec for spec in SPECIALISTS.values() if spec.user_selectable]
+
+
+def resolve_specialist_choice(
+    choice: str,
+    specialists: list[SpecialistDefinition],
+) -> SpecialistDefinition | None:
+    """Resolves a user's specialist selection by 1-based index or name."""
+    cleaned = choice.strip()
+    if not cleaned:
+        return None
+    if cleaned.isdigit():
+        idx = int(cleaned)
+        if 1 <= idx <= len(specialists):
+            return specialists[idx - 1]
+        return None
+    lowered = cleaned.lower()
+    for spec in specialists:
+        if spec.name.lower() == lowered:
+            return spec
+    return None
+
+
+async def select_specialist_interactive(
+    console: Console,
+    prompt_session: PromptSession,
+    specialists: list[SpecialistDefinition],
+) -> SpecialistDefinition:
+    """Prompts the user at startup to choose a specialist for the session."""
+    table = Table(
+        title="Choose a Specialist",
+        title_style="bold magenta",
+        header_style="bold cyan",
+        border_style="dim",
+        expand=True,
+    )
+    table.add_column("#", style="dim cyan", width=4, justify="right")
+    table.add_column("Specialist", style="bold cyan", width=16)
+    table.add_column("Description", style="white")
+
+    for i, spec in enumerate(specialists, start=1):
+        table.add_row(str(i), escape(spec.name), escape(spec.description))
+
+    console.print()
+    console.print(table)
+    console.print()
+
+    while True:
+        raw = (await prompt_session.prompt_async("Select specialist (# or name) > ")).strip()
+        matched = resolve_specialist_choice(raw, specialists)
+        if matched is not None:
+            return matched
+        console.print("[yellow]Invalid selection. Enter a number or specialist name.[/yellow]")
+
+
 async def async_main():
     parser = argparse.ArgumentParser(description="Octopus Multi-Agent CLI")
     parser.add_argument("--model", type=str, help="Override OLLAMA_MODEL")
     parser.add_argument("--api-base", type=str, help="Override OLLAMA_API_BASE")
     parser.add_argument("--mcp-config", type=str, help="Override MCP_CONFIG_PATH")
+    parser.add_argument("--specialist", type=str, help="Specialist name to talk to")
     parser.add_argument("-c", "--once", type=str, help="Run single command and exit")
     parser.add_argument(
         "--logfire-console",
@@ -192,28 +250,45 @@ async def async_main():
         commands=parsed_cmds,
     )
 
-    model = get_model(settings)
-    orchestrator = create_orchestrator_agent(model=model)
+    selectable = get_selectable_specialists()
+    prompt_style = Style.from_dict({
+        "completion-menu.completion": "bg:#262626 #e0e0e0",
+        "completion-menu.completion.current": "bg:#005f87 #ffffff bold",
+        "completion-menu.meta.completion": "bg:#1a1a1a #9e9e9e italic",
+        "completion-menu.meta.completion.current": "bg:#004060 #5fd7ff bold",
+    })
 
-    message_history = []
+    if args.specialist:
+        selected_specialist = resolve_specialist_choice(args.specialist, selectable)
+        if selected_specialist is None:
+            console.print(f"[bold red]Unknown or non-selectable specialist:[/bold red] {args.specialist}")
+            sys.exit(1)
+    elif args.once:
+        console.print("[bold red]--specialist is required when using -c/--once.[/bold red]")
+        sys.exit(1)
+    else:
+        selector_session = PromptSession(history=InMemoryHistory(), style=prompt_style)
+        try:
+            selected_specialist = await select_specialist_interactive(
+                console, selector_session, selectable
+            )
+        except (KeyboardInterrupt, EOFError):
+            console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
+            return
 
-    welcome_message = (
-        "Welcome! I'm ready to help you explore commands across research, astronomy, biology, "
-        "chemistry, physics, geopolitics, mythology, and text tools. "
-        "What would you like to do? You can reference a command by number, name, or just tell me what you need."
+    filtered_cmds = filter_commands_for_specialist(parsed_cmds, selected_specialist.com_categories)
+
+    console.print(
+        f"\n[bold green]Active specialist:[/bold green] [cyan]{selected_specialist.name}[/cyan] "
+        f"[dim]({len(filtered_cmds)} $$ command(s) available)[/dim]\n"
     )
-
-    console.print()
-    console.print(welcome_message)
-    console.print()
 
     # If single shot execution was requested via -c / --once
     if args.once:
-        with track_status(session, "[bold green]Agent thinking...[/bold green]"):
-            res = await orchestrator.run(
-                args.once,
-                deps=session,
-                message_history=message_history,
+        with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
+            res = await execute_specialist_handoff(
+                HandoffRequest(specialist=selected_specialist.name, task=args.once),
+                session,
             )
         console.print()
         console.print(Markdown(str(res.output)))
@@ -221,13 +296,7 @@ async def async_main():
         return
 
     # 2. Interactive REPL Loop
-    completer = OctoCommandCompleter(session.commands)
-    prompt_style = Style.from_dict({
-        "completion-menu.completion": "bg:#262626 #e0e0e0",
-        "completion-menu.completion.current": "bg:#005f87 #ffffff bold",
-        "completion-menu.meta.completion": "bg:#1a1a1a #9e9e9e italic",
-        "completion-menu.meta.completion.current": "bg:#004060 #5fd7ff bold",
-    })
+    completer = OctoCommandCompleter(filtered_cmds)
     prompt_session = PromptSession(
         history=InMemoryHistory(),
         completer=completer,
@@ -243,12 +312,12 @@ async def async_main():
             if active_plan_options:
                 user_input = (await prompt_with_plan_selector(
                     prompt_session,
-                    "🐙 octo > ",
+                    f"🐙 {selected_specialist.name} > ",
                     active_plan_options,
                 )).strip()
                 active_plan_options = []
             else:
-                user_input = (await prompt_session.prompt_async("🐙 octo > ")).strip()
+                user_input = (await prompt_session.prompt_async(f"🐙 {selected_specialist.name} > ")).strip()
         except (KeyboardInterrupt, EOFError):
             console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
             break
@@ -263,18 +332,16 @@ async def async_main():
         user_input = resolve_user_input(
             user_input=user_input,
             plan_options=current_plan_options,
-            commands=session.commands,
+            commands=filtered_cmds,
             console=console,
         )
 
         try:
-            with track_status(session, "[bold green]Agent thinking...[/bold green]"):
-                result = await orchestrator.run(
-                    user_input,
-                    deps=session,
-                    message_history=message_history,
+            with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
+                result = await execute_specialist_handoff(
+                    HandoffRequest(specialist=selected_specialist.name, task=user_input),
+                    session,
                 )
-                message_history = result.all_messages()
 
             console.print()
             console.print(Markdown(str(result.output)))
