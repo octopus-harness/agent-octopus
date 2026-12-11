@@ -14,6 +14,29 @@ from agent_octopus.com_cli import run_com_list, run_com_get
 from agent_octopus.plan_parser import PlanOption
 
 
+class RestartSessionSignal(Exception):
+    """Signal raised when the user presses Ctrl+U to restart the session."""
+
+
+def make_repl_key_bindings() -> KeyBindings:
+    """Creates prompt_toolkit KeyBindings for the main REPL prompt."""
+    kb = KeyBindings()
+
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
+
+    return kb
+
+
+def make_repl_bottom_toolbar():
+    """Renders the persistent bottom shortcut bar for the main REPL."""
+    def bottom_toolbar():
+        return HTML("<b>Ctrl+U</b>: Switch specialist (new session)")
+
+    return bottom_toolbar
+
+
 def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBindings:
     """
     Creates prompt_toolkit KeyBindings allowing Up/Down arrow selection
@@ -62,6 +85,10 @@ def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBinding
         state["dismissed"] = True
         event.app.invalidate()
 
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
+
     return kb
 
 
@@ -71,16 +98,17 @@ def make_plan_bottom_toolbar(options: list[PlanOption], state: dict):
     Hides automatically once user starts typing.
     """
     def bottom_toolbar():
+        shortcut_hint = "<b>Ctrl+U</b>: Switch specialist (new session)"
         try:
             buf = get_app().current_buffer
             if buf and buf.text:
-                return None
+                return HTML(shortcut_hint)
         except Exception:
             pass
 
         idx = state.get("selected_index")
         if idx is None or state.get("dismissed"):
-            return None
+            return HTML(shortcut_hint)
 
         lines = [
             "<b>Recommended Plan</b> (Use ↑/↓ to navigate, Enter to load action, or type directly to dialogue):"
@@ -91,6 +119,7 @@ def make_plan_bottom_toolbar(options: list[PlanOption], state: dict):
                 lines.append(f" <b><ansicyan>&gt; {escaped_label}</ansicyan></b>")
             else:
                 lines.append(f"   <ansigray>{escaped_label}</ansigray>")
+        lines.append(shortcut_hint)
         return HTML("\n".join(lines))
 
     return bottom_toolbar
@@ -256,6 +285,10 @@ def make_options_key_bindings(options: list[str], state: dict) -> KeyBindings:
     def _esc(event):
         state["dismissed"] = True
         event.app.invalidate()
+
+    @kb.add("c-u")
+    def _restart(event):
+        event.app.exit(exception=RestartSessionSignal())
 
     return kb
 

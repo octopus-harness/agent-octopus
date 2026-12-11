@@ -185,15 +185,19 @@ def test_plan_selector_keybindings_and_toolbar():
     assert state["loaded"] is True
     assert state["dismissed"] is True
 
-    # 5. When dismissed, toolbar returns None
-    assert toolbar_fn() is None
+    # 5. When dismissed, toolbar shows the shortcut bar
+    dismissed_toolbar = toolbar_fn()
+    assert dismissed_toolbar is not None
+    assert "Ctrl+U" in dismissed_toolbar.value
 
     # 6. Test Escape keybinding
     state["dismissed"] = False
     esc_handler = kb.get_bindings_for_keys((Keys.Escape,))[0].handler
     esc_handler(mock_event)
     assert state["dismissed"] is True
-    assert toolbar_fn() is None
+    esc_toolbar = toolbar_fn()
+    assert esc_toolbar is not None
+    assert "Ctrl+U" in esc_toolbar.value
 
 
 def test_extract_plan_options_wait_for_cluster_report():

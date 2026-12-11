@@ -19,7 +19,13 @@ from agent_octopus.com_cli import run_com_list, category_sort_key, filter_comman
 from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute_specialist_handoff
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
-from agent_octopus.tools import prompt_with_plan_selector, track_status
+from agent_octopus.tools import (
+    RestartSessionSignal,
+    make_repl_bottom_toolbar,
+    make_repl_key_bindings,
+    prompt_with_plan_selector,
+    track_status,
+)
 
 
 CATEGORY_HEADER_STYLE: str = "bold magenta"
@@ -245,12 +251,6 @@ async def async_main():
         console.print(f"[bold red]Error running com list:[/bold red] {e}")
         sys.exit(1)
 
-    session = SessionContext(
-        settings=settings,
-        console=console,
-        commands=parsed_cmds,
-    )
-
     selectable = get_selectable_specialists()
     prompt_style = Style.from_dict({
         "completion-menu.completion": "bg:#262626 #e0e0e0",
@@ -259,99 +259,116 @@ async def async_main():
         "completion-menu.meta.completion.current": "bg:#004060 #5fd7ff bold",
     })
 
-    if args.specialist:
-        selected_specialist = resolve_specialist_choice(args.specialist, selectable)
-        if selected_specialist is None:
-            console.print(f"[bold red]Unknown or non-selectable specialist:[/bold red] {args.specialist}")
-            sys.exit(1)
-    elif args.once:
-        console.print("[bold red]--specialist is required when using -c/--once.[/bold red]")
-        sys.exit(1)
-    else:
-        selector_session = PromptSession(history=InMemoryHistory(), style=prompt_style)
-        try:
-            selected_specialist = await select_specialist_interactive(
-                console, selector_session, selectable
-            )
-        except (KeyboardInterrupt, EOFError):
-            console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
-            return
-
-    filtered_cmds = filter_commands_for_specialist(parsed_cmds, selected_specialist.com_categories)
-
-    console.print(
-        f"\n[bold green]Active specialist:[/bold green] [cyan]{selected_specialist.name}[/cyan] "
-        f"[dim]({len(filtered_cmds)} $$ command(s) available)[/dim]\n"
-    )
-
-    # If single shot execution was requested via -c / --once
-    if args.once:
-        with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
-            res = await execute_specialist_handoff(
-                SimpleNamespace(deps=session),
-                HandoffRequest(specialist=selected_specialist.name, task=args.once),
-            )
-        console.print()
-        console.print(Markdown(str(res.output)))
-        console.print()
-        return
-
-    # 2. Interactive REPL Loop
-    completer = OctoCommandCompleter(filtered_cmds)
-    prompt_session = PromptSession(
-        history=InMemoryHistory(),
-        completer=completer,
-        complete_while_typing=True,
-        style=prompt_style,
-    )
-
-    active_plan_options: list[PlanOption] = []
-
     while True:
-        current_plan_options = list(active_plan_options)
-        try:
-            if active_plan_options:
-                user_input = (await prompt_with_plan_selector(
-                    prompt_session,
-                    f"🐙 {selected_specialist.name} > ",
-                    active_plan_options,
-                )).strip()
-                active_plan_options = []
-            else:
-                user_input = (await prompt_session.prompt_async(f"🐙 {selected_specialist.name} > ")).strip()
-        except (KeyboardInterrupt, EOFError):
-            console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
-            break
-
-        if not user_input:
-            continue
-        if user_input.lower() in ("exit", "quit", "q"):
-            console.print("[dim]Goodbye![/dim]")
-            break
-
-        # Resolve numeric options (plan options take exclusive precedence when active)
-        user_input = resolve_user_input(
-            user_input=user_input,
-            plan_options=current_plan_options,
-            commands=filtered_cmds,
+        session = SessionContext(
+            settings=settings,
             console=console,
+            commands=parsed_cmds,
         )
 
-        try:
-            with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
-                result = await execute_specialist_handoff(
-                    SimpleNamespace(deps=session),
-                    HandoffRequest(specialist=selected_specialist.name, task=user_input),
+        if args.specialist:
+            selected_specialist = resolve_specialist_choice(args.specialist, selectable)
+            if selected_specialist is None:
+                console.print(f"[bold red]Unknown or non-selectable specialist:[/bold red] {args.specialist}")
+                sys.exit(1)
+        elif args.once:
+            console.print("[bold red]--specialist is required when using -c/--once.[/bold red]")
+            sys.exit(1)
+        else:
+            selector_session = PromptSession(history=InMemoryHistory(), style=prompt_style)
+            try:
+                selected_specialist = await select_specialist_interactive(
+                    console, selector_session, selectable
                 )
+            except (KeyboardInterrupt, EOFError):
+                console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
+                return
 
-            console.print()
-            console.print(Markdown(str(result.output)))
-            console.print()
+        filtered_cmds = filter_commands_for_specialist(parsed_cmds, selected_specialist.com_categories)
 
-            # Check if output contains a plan to offer in the next prompt turn
-            active_plan_options = extract_plan_options(str(result.output))
-        except Exception as e:
-            console.print(f"[bold red]Error during agent execution:[/bold red] {e}")
+        console.print(
+            f"\n[bold green]Active specialist:[/bold green] [cyan]{selected_specialist.name}[/cyan] "
+            f"[dim]({len(filtered_cmds)} $$ command(s) available)[/dim]\n"
+        )
+
+        # If single shot execution was requested via -c / --once
+        if args.once:
+            with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
+                res = await execute_specialist_handoff(
+                    SimpleNamespace(deps=session),
+                    HandoffRequest(specialist=selected_specialist.name, task=args.once),
+                )
+            console.print()
+            console.print(Markdown(str(res.output)))
+            console.print()
+            return
+
+        # 2. Interactive REPL Loop
+        completer = OctoCommandCompleter(filtered_cmds)
+        prompt_session = PromptSession(
+            history=InMemoryHistory(),
+            completer=completer,
+            complete_while_typing=True,
+            style=prompt_style,
+            key_bindings=make_repl_key_bindings(),
+            bottom_toolbar=make_repl_bottom_toolbar(),
+        )
+
+        active_plan_options: list[PlanOption] = []
+        restart_session = False
+
+        while True:
+            current_plan_options = list(active_plan_options)
+            try:
+                if active_plan_options:
+                    user_input = (await prompt_with_plan_selector(
+                        prompt_session,
+                        f"🐙 {selected_specialist.name} > ",
+                        active_plan_options,
+                    )).strip()
+                    active_plan_options = []
+                else:
+                    user_input = (await prompt_session.prompt_async(f"🐙 {selected_specialist.name} > ")).strip()
+            except RestartSessionSignal:
+                console.print("\n[dim]Starting a new session...[/dim]\n")
+                restart_session = True
+                break
+            except (KeyboardInterrupt, EOFError):
+                console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
+                return
+
+            if not user_input:
+                continue
+            if user_input.lower() in ("exit", "quit", "q"):
+                console.print("[dim]Goodbye![/dim]")
+                return
+
+            # Resolve numeric options (plan options take exclusive precedence when active)
+            user_input = resolve_user_input(
+                user_input=user_input,
+                plan_options=current_plan_options,
+                commands=filtered_cmds,
+                console=console,
+            )
+
+            try:
+                with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
+                    result = await execute_specialist_handoff(
+                        SimpleNamespace(deps=session),
+                        HandoffRequest(specialist=selected_specialist.name, task=user_input),
+                    )
+
+                console.print()
+                console.print(Markdown(str(result.output)))
+                console.print()
+
+                # Check if output contains a plan to offer in the next prompt turn
+                active_plan_options = extract_plan_options(str(result.output))
+            except Exception as e:
+                console.print(f"[bold red]Error during agent execution:[/bold red] {e}")
+
+        if not restart_session:
+            break
 
 
 def main():
