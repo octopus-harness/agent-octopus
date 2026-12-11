@@ -2,6 +2,7 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="chemist",
+    com_categories=("chemistry",),
     description="Specialist in comparative chemistry, molecular structures, functional group manifolds, and synthesis reports.",
     mcp_servers=["chemist"],
     system_prompt=(

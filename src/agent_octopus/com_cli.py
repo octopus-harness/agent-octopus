@@ -40,6 +40,32 @@ def sort_commands_by_category(commands: list[ComCommand]) -> list[ComCommand]:
     return reindexed
 
 
+def filter_commands_for_specialist(
+    commands: list[ComCommand],
+    categories: tuple[str, ...] | set[str],
+) -> list[ComCommand]:
+    """
+    Filters commands to only those whose category matches one of the specialist's
+    allowed categories (case-insensitive), re-indexed sequentially (1..N).
+    """
+    allowed = {c.lower() for c in categories}
+    if not allowed:
+        return []
+
+    filtered = [c for c in commands if c.category.lower() in allowed]
+    return [
+        ComCommand(
+            index=i,
+            name=c.name,
+            raw_name=c.raw_name,
+            category=c.category,
+            args=c.args,
+            description=c.description,
+        )
+        for i, c in enumerate(filtered, start=1)
+    ]
+
+
 def run_com_list(com_bin: str = "com") -> tuple[str, list[ComCommand]]:
     """
     Executes `com list` and parses the output into a list of ComCommand objects.

@@ -229,3 +229,52 @@ Operational Next Steps
     assert "Drill into individual cluster groups" in resolved
 
 
+def test_filter_commands_for_specialist_and_completer():
+    from agent_octopus.com_cli import filter_commands_for_specialist
+    from agent_octopus.specialists import SPECIALISTS
+
+    all_cmds = [
+        ComCommand(index=1, name="$$god_find", raw_name="god_find", category="mythology", args="<name>", description="Find god"),
+        ComCommand(index=2, name="$$god_save_research", raw_name="god_save_research", category="mythology", args="[name]", description="Save god"),
+        ComCommand(index=3, name="$$statesman_find", raw_name="statesman_find", category="geopolitics", args="<name>", description="Find country"),
+        ComCommand(index=4, name="$$help", raw_name="help", category="help", args="-", description="Help"),
+        ComCommand(index=5, name="$$readable_text", raw_name="readable_text", category="text", args="[text]", description="Readable"),
+    ]
+
+    myth_cmds = filter_commands_for_specialist(all_cmds, SPECIALISTS["mythologist"].com_categories)
+    assert [c.name for c in myth_cmds] == ["$$god_find", "$$god_save_research"]
+    assert [c.index for c in myth_cmds] == [1, 2]
+
+    statesman_cmds = filter_commands_for_specialist(all_cmds, SPECIALISTS["statesman"].com_categories)
+    assert [c.name for c in statesman_cmds] == ["$$statesman_find"]
+
+    readability_cmds = filter_commands_for_specialist(all_cmds, SPECIALISTS["readability"].com_categories)
+    assert readability_cmds == []
+
+    # Completer for mythologist only yields mythology commands on $$
+    from prompt_toolkit.completion import CompleteEvent
+    completer = OctoCommandCompleter(myth_cmds)
+    doc = Document("$$")
+    event = CompleteEvent(completion_requested=False)
+    names = [c.text.strip() for c in completer.get_completions(doc, event)]
+    assert "$$god_find" in names
+    assert "$$god_save_research" in names
+    assert "$$statesman_find" not in names
+    assert "$$help" not in names
+
+
+def test_selectable_specialists_excludes_readability():
+    from agent_octopus.cli import get_selectable_specialists, resolve_specialist_choice
+
+    selectable = get_selectable_specialists()
+    names = [s.name for s in selectable]
+    assert "mythologist" in names
+    assert "statesman" in names
+    assert "readability" not in names
+
+    assert resolve_specialist_choice("1", selectable) == selectable[0]
+    assert resolve_specialist_choice("mythologist", selectable).name == "mythologist"
+    assert resolve_specialist_choice("readability", selectable) is None
+    assert resolve_specialist_choice("999", selectable) is None
+
+

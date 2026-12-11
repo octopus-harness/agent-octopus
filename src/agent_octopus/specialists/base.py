@@ -26,6 +26,8 @@ class SpecialistDefinition:
     mcp_servers: list[str]
     system_prompt: str
     apply_readability_pass: bool = False
+    com_categories: tuple[str, ...] = ()
+    user_selectable: bool = True
 
 
 def render_specialist_system_prompt(raw_prompt: str, settings: Settings) -> str:

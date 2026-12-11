@@ -2,6 +2,7 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="biologist",
+    com_categories=("biology",),
     description="Specialist in comparative biology, ecology, organismal taxonomy, biomes, and species manifolds.",
     mcp_servers=["biologist"],
     system_prompt=(

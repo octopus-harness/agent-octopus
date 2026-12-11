@@ -2,6 +2,7 @@ from agent_octopus.specialists.base import SpecialistDefinition
 
 SPECIALIST = SpecialistDefinition(
     name="statesman",
+    com_categories=("geopolitics",),
     description="Specialist in comparative geopolitics, statecraft, urban power centers, and cross-continental manifolds.",
     mcp_servers=["statesman"],
     system_prompt=(
