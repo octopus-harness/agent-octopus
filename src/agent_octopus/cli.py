@@ -1,6 +1,7 @@
 import asyncio
 import sys
 import argparse
+from types import SimpleNamespace
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
@@ -287,8 +288,8 @@ async def async_main():
     if args.once:
         with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
             res = await execute_specialist_handoff(
+                SimpleNamespace(deps=session),
                 HandoffRequest(specialist=selected_specialist.name, task=args.once),
-                session,
             )
         console.print()
         console.print(Markdown(str(res.output)))
@@ -339,8 +340,8 @@ async def async_main():
         try:
             with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
                 result = await execute_specialist_handoff(
+                    SimpleNamespace(deps=session),
                     HandoffRequest(specialist=selected_specialist.name, task=user_input),
-                    session,
                 )
 
             console.print()
