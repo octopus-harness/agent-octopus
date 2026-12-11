@@ -139,9 +139,11 @@ def test_options_bottom_toolbar():
         # formatted HTML should contain > 1. Coaching backlog
         assert "&gt; 1. Coaching backlog" in res.value
 
-        # If buffer has text, toolbar hides
+        # If buffer has text, toolbar falls back to the Ctrl+Q shortcut bar
         mock_app.current_buffer.text = "Coaching"
-        assert toolbar_fn() is None
+        res_typing = toolbar_fn()
+        assert res_typing is not None
+        assert "Ctrl+Q" in res_typing.value
 
 
 @pytest.mark.asyncio

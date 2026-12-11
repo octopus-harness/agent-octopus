@@ -20,7 +20,10 @@ from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
 from agent_octopus.tools import (
+    ExitAppSignal,
     RestartSessionSignal,
+    make_exit_bottom_toolbar,
+    make_global_key_bindings,
     make_repl_bottom_toolbar,
     make_repl_key_bindings,
     prompt_with_plan_selector,
@@ -275,12 +278,17 @@ async def async_main():
             console.print("[bold red]--specialist is required when using -c/--once.[/bold red]")
             sys.exit(1)
         else:
-            selector_session = PromptSession(history=InMemoryHistory(), style=prompt_style)
+            selector_session = PromptSession(
+                history=InMemoryHistory(),
+                style=prompt_style,
+                key_bindings=make_global_key_bindings(),
+                bottom_toolbar=make_exit_bottom_toolbar(),
+            )
             try:
                 selected_specialist = await select_specialist_interactive(
                     console, selector_session, selectable
                 )
-            except (KeyboardInterrupt, EOFError):
+            except (KeyboardInterrupt, EOFError, ExitAppSignal):
                 console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
                 return
 
@@ -333,7 +341,7 @@ async def async_main():
                 console.print("\n[dim]Starting a new session...[/dim]\n")
                 restart_session = True
                 break
-            except (KeyboardInterrupt, EOFError):
+            except (KeyboardInterrupt, EOFError, ExitAppSignal):
                 console.print("\n[dim]Exiting Agent Octopus. Goodbye![/dim]")
                 return
 
