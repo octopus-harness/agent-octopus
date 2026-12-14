@@ -499,12 +499,17 @@ async def test_execute_specialist_handoff_preserves_expanded_ledger_context():
 
 
 def test_create_toolset_for_server_uses_legacy_mode():
+    from pathlib import Path
     from agent_octopus.config import MCPServerDefinition
     from agent_octopus.mcp_loader import create_toolset_for_server
 
     definition = MCPServerDefinition(command="node", args=["server.js"], env={})
     toolset = create_toolset_for_server("syncretica", definition)
     assert toolset.client.mode == "legacy"
+    assert toolset.client.transport.keep_alive is False
+    assert isinstance(toolset.client.transport.log_file, Path)
+    assert toolset.client.transport.log_file.name == "syncretica.log"
+    assert toolset.client.transport.log_file.parent.name == "agent-octopus-mcp"
 
 
 

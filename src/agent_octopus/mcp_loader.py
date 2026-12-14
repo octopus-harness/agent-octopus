@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
 from fastmcp.client import Client as FastMCPClient
@@ -267,6 +268,14 @@ def load_mcp_config(config_path: str = "mcp_config.json") -> dict[str, MCPServer
     return parsed.mcpServers
 
 
+def get_mcp_log_path(server_name: str) -> Path:
+    """Returns the debug log file path for an MCP server's stderr output."""
+    log_dir = Path(tempfile.gettempdir()) / "agent-octopus-mcp"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = server_name.replace(os.sep, "_")
+    return log_dir / f"{safe_name}.log"
+
+
 def create_toolset_for_server(name: str, definition: MCPServerDefinition) -> MCPToolset:
     # Merge existing environment with configured env
     merged_env = os.environ.copy()
@@ -276,6 +285,8 @@ def create_toolset_for_server(name: str, definition: MCPServerDefinition) -> MCP
         command=definition.command,
         args=definition.args,
         env=merged_env,
+        keep_alive=False,
+        log_file=get_mcp_log_path(name),
     )
     client = FastMCPClient(transport, mode="legacy")
     return MCPToolset(client, process_tool_call=process_mcp_tool_call)
