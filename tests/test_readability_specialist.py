@@ -6,7 +6,6 @@ from agent_octopus.config import load_settings
 from agent_octopus.models import SessionContext, HandoffRequest, HandoffResult
 from agent_octopus.specialists import (
     SPECIALISTS,
-    READABILITY_ENHANCED_SPECIALISTS,
     apply_readability_pass,
     clean_readability_output,
     execute_specialist_handoff,
@@ -20,23 +19,6 @@ def test_readability_specialist_definition():
     assert spec.mcp_servers == ["memorable"]
     assert "noteking" not in spec.mcp_servers
     assert "writing rulesets" in spec.system_prompt.lower() or "readability" in spec.system_prompt.lower()
-
-
-def test_readability_enhanced_registry():
-    cinderblock_specialists = [
-        "mythologist",
-        "astronomer",
-        "biologist",
-        "chemist",
-        "physicist",
-        "statesman",
-    ]
-    for name in cinderblock_specialists:
-        assert SPECIALISTS[name].apply_readability_pass is True
-        assert name in READABILITY_ENHANCED_SPECIALISTS
-
-    assert SPECIALISTS["readability"].apply_readability_pass is False
-    assert "readability" not in READABILITY_ENHANCED_SPECIALISTS
 
 
 @pytest.mark.asyncio
@@ -144,8 +126,8 @@ async def test_mythology_handoff_triggers_readability():
         with patch("pydantic_ai.Agent.run", new=AsyncMock(return_value=mock_run_result)):
             with patch("agent_octopus.specialists.apply_readability_pass", new=AsyncMock(return_value=rewritten_mythology)) as mock_pass:
                 handoff_res = await execute_specialist_handoff(mock_ctx, req)
-                assert handoff_res.output == rewritten_mythology
-                mock_pass.assert_called_once_with(mock_ctx, raw_mythology, command_name="readable_text")
+                assert handoff_res.output == raw_mythology
+                mock_pass.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -246,3 +228,48 @@ Changes made:
         assert res == "Polished deity profile."
         assert "Changes made:" not in res
 
+
+
+@pytest.mark.asyncio
+async def test_handle_enhanced_readability_empty_ledger():
+    from agent_octopus.cli import handle_enhanced_readability
+
+    console = Console(quiet=True)
+    session = SessionContext(settings=load_settings(), console=console)
+
+    with patch("agent_octopus.cli.apply_readability_pass", new=AsyncMock()) as mock_pass:
+        await handle_enhanced_readability(session, console)
+        mock_pass.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_handle_enhanced_readability_updates_ledger_and_prints():
+    from agent_octopus.cli import handle_enhanced_readability
+
+    console = Console(quiet=True)
+    session = SessionContext(settings=load_settings(), console=console)
+    session.shared_ledger.append(
+        HandoffResult(
+            specialist="chemist",
+            command_name="molecule_find",
+            summary="Completed task",
+            output="Raw chemist output.",
+        )
+    )
+
+    with patch("agent_octopus.cli.apply_readability_pass", new=AsyncMock(return_value="Enhanced chemist output.")) as mock_pass:
+        await handle_enhanced_readability(session, console)
+        mock_pass.assert_called_once()
+        assert session.shared_ledger[-1].output == "Enhanced chemist output."
+
+
+def test_ctrl_e_shortcut_and_signal():
+    from agent_octopus.tools import SHORTCUT_BAR_HTML, EnhancedReadabilitySignal, make_repl_key_bindings
+
+    assert "Ctrl+E" in SHORTCUT_BAR_HTML
+    assert "Enhanced Readability" in SHORTCUT_BAR_HTML
+
+    kb = make_repl_key_bindings()
+    bindings = kb.get_bindings_for_keys(("c-e",))
+    assert len(bindings) == 1
+    assert EnhancedReadabilitySignal is not None

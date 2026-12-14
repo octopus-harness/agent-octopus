@@ -27,14 +27,9 @@ SPECIALISTS: dict[SpecialistName, SpecialistDefinition] = {
     "statesman": statesman_specialist,
 }
 
-READABILITY_ENHANCED_SPECIALISTS: set[SpecialistName] = {
-    name for name, spec in SPECIALISTS.items() if spec.apply_readability_pass
-}
-
 __all__ = [
     "SpecialistDefinition",
     "SPECIALISTS",
-    "READABILITY_ENHANCED_SPECIALISTS",
     "apply_readability_pass",
     "clean_readability_output",
     "execute_specialist_handoff",

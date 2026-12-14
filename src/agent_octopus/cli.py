@@ -19,11 +19,12 @@ from prompt_toolkit.styles import Style
 from agent_octopus.config import load_settings, get_model
 from agent_octopus.models import SessionContext, ComCommand, HandoffRequest, SpecialistName
 from agent_octopus.com_cli import run_com_list, run_com_get, category_sort_key, filter_commands_for_specialist
-from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute_specialist_handoff
+from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, apply_readability_pass, execute_specialist_handoff
 from agent_octopus.orchestrator import CINDERBLOCK_SAVE_COMMANDS
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
 from agent_octopus.tools import (
+    EnhancedReadabilitySignal,
     ExitAppSignal,
     RestartSessionSignal,
     SaveResearchSignal,
@@ -427,6 +428,12 @@ async def async_main():
                 except Exception as e:
                     console.print(f"[bold red]Error saving research:[/bold red] {e}")
                 continue
+            except EnhancedReadabilitySignal:
+                try:
+                    await handle_enhanced_readability(session, console)
+                except Exception as e:
+                    console.print(f"[bold red]Error enhancing readability:[/bold red] {e}")
+                continue
             except RestartSessionSignal:
                 console.print("\n[dim]Starting a new session...[/dim]\n")
                 restart_session = True
@@ -478,6 +485,34 @@ async def async_main():
 
         if not restart_session:
             break
+
+
+async def handle_enhanced_readability(
+    session: SessionContext,
+    console: Console,
+) -> None:
+    """
+    Manual readability pass triggered by Ctrl+E:
+    Rewrites the latest specialist output in `session.shared_ledger`, displays it,
+    and updates the ledger entry so Ctrl+S saves the enhanced version.
+    """
+    if not session.shared_ledger:
+        console.print("[yellow]Nothing to enhance yet — run a specialist query first.[/yellow]")
+        return
+
+    latest = session.shared_ledger[-1]
+    ctx = SimpleNamespace(deps=session)
+    with preserve_terminal_state(), track_status(
+        session, "[bold green]Enhancing readability...[/bold green]"
+    ):
+        enhanced_output = await apply_readability_pass(
+            ctx, latest.output, command_name="readable_text"
+        )
+
+    latest.output = enhanced_output
+    console.print()
+    console.print(Markdown(enhanced_output))
+    console.print()
 
 
 async def handle_save_research(
