@@ -53,7 +53,6 @@ def test_specialists_mapping():
     assert "save_research_specialist" in SPECIALISTS
     assert SPECIALISTS["save_research_specialist"].mcp_servers == ["memorable", "noteking"]
     assert SPECIALISTS["save_research_specialist"].user_selectable is False
-    assert SPECIALISTS["save_research_specialist"].apply_readability_pass is False
     mcp_defs = load_mcp_config("mcp_config.json")
 
     for spec_name, spec in SPECIALISTS.items():
@@ -73,7 +72,6 @@ def test_mythologist_planning_prompt():
     assert "provide 5 distinct" in mythology_spec.system_prompt
     assert "wait_for_cluster_report" in mythology_spec.system_prompt
     assert "NEVER create duplicates" in mythology_spec.system_prompt
-    assert mythology_spec.apply_readability_pass is True
     # Verify no raw URLs are hardcoded in the raw prompt template
     assert "{syncretica_web_url}/reports/<id>" in mythology_spec.system_prompt
     assert "http://" not in mythology_spec.system_prompt
@@ -158,7 +156,6 @@ def test_cinderblock_specialists_planning_prompts_and_web_urls():
         target_type_str,
     ) in cinderblock_matrix:
         spec = SPECIALISTS[spec_name]
-        assert spec.apply_readability_pass is True
         assert find_cmd in spec.system_prompt
         assert save_cmd not in spec.system_prompt
         assert "provide 5 distinct" in spec.system_prompt

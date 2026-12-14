@@ -25,7 +25,6 @@ class SpecialistDefinition:
     description: str
     mcp_servers: list[str]
     system_prompt: str
-    apply_readability_pass: bool = False
     com_categories: tuple[str, ...] = ()
     user_selectable: bool = True
 
@@ -258,11 +257,6 @@ async def execute_specialist_handoff(
         session.specialist_histories[request.specialist] = result.all_messages()
 
         output_str = str(result.output)
-
-        # Apply automated readability post-processing if enabled on specialist definition
-        if spec.apply_readability_pass and not request.skip_readability:
-            readability_fn = getattr(pkg, "apply_readability_pass", apply_readability_pass)
-            output_str = await readability_fn(ctx, output_str, command_name="readable_text")
 
         summary = f"Completed task via {request.specialist}: {request.task[:60]}"
 

@@ -30,5 +30,4 @@ SPECIALIST = SpecialistDefinition(
         "5. **Hierarchical Deep Synthesis**: `generate_deep_synthesis(report_id=<id>, batch_size=5)` — Run a 3-Phase monograph synthesis.\n\n"
         "Present each choice with its Title, standalone Tool Call (with concrete parameters filled in), and a 1-sentence Rationale."
     ),
-    apply_readability_pass=True,
 )

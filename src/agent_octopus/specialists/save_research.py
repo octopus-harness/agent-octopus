@@ -16,5 +16,4 @@ SPECIALIST = SpecialistDefinition(
         "4. Save the note to NoteKing using `noteking_create_note` with the exact title format and project_id specified.\n"
         "5. Reply with the concise confirmation requested by the runbook."
     ),
-    apply_readability_pass=False,
 )
