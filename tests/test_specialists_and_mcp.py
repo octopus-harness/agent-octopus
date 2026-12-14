@@ -498,4 +498,13 @@ async def test_execute_specialist_handoff_preserves_expanded_ledger_context():
                 assert large_output in prompt
 
 
+def test_create_toolset_for_server_uses_legacy_mode():
+    from agent_octopus.config import MCPServerDefinition
+    from agent_octopus.mcp_loader import create_toolset_for_server
+
+    definition = MCPServerDefinition(command="node", args=["server.js"], env={})
+    toolset = create_toolset_for_server("syncretica", definition)
+    assert toolset.client.mode == "legacy"
+
+
 
