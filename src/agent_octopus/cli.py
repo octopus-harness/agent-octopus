@@ -18,11 +18,13 @@ from agent_octopus.config import load_settings, get_model
 from agent_octopus.models import SessionContext, ComCommand, HandoffRequest, SpecialistName
 from agent_octopus.com_cli import run_com_list, run_com_get, category_sort_key, filter_commands_for_specialist
 from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute_specialist_handoff
+from agent_octopus.orchestrator import CINDERBLOCK_SAVE_COMMANDS
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
 from agent_octopus.tools import (
     ExitAppSignal,
     RestartSessionSignal,
+    SaveResearchSignal,
     make_exit_bottom_toolbar,
     make_global_key_bindings,
     make_repl_bottom_toolbar,
@@ -390,6 +392,12 @@ async def async_main():
                     active_plan_options = []
                 else:
                     user_input = (await prompt_session.prompt_async(f"🐙 {selected_specialist.name} > ")).strip()
+            except SaveResearchSignal:
+                try:
+                    await handle_save_research(session, selected_specialist, console)
+                except Exception as e:
+                    console.print(f"[bold red]Error saving research:[/bold red] {e}")
+                continue
             except RestartSessionSignal:
                 console.print("\n[dim]Starting a new session...[/dim]\n")
                 restart_session = True
@@ -439,6 +447,67 @@ async def async_main():
 
         if not restart_session:
             break
+
+
+async def handle_save_research(
+    session: SessionContext,
+    selected_specialist: SpecialistDefinition,
+    console: Console,
+) -> None:
+    """
+    Two-step save flow triggered by Ctrl+S:
+    1. Ask the active specialist to summarize the conversation so far.
+    2. Resolve `<domain>_save_research` via `com get` and hand off to
+       `save_research_specialist` with the summary as context.
+    """
+    if not session.specialist_histories.get(selected_specialist.name):
+        console.print("[yellow]Nothing to save yet — start a conversation with the specialist first.[/yellow]")
+        return
+
+    save_cmd = CINDERBLOCK_SAVE_COMMANDS.get(selected_specialist.name)
+    if not save_cmd:
+        console.print(f"[yellow]No save research command configured for '{selected_specialist.name}'.[/yellow]")
+        return
+
+    save_prompt = run_com_get(save_cmd, com_bin=session.settings.com_bin)
+    if save_prompt.startswith("Error:"):
+        console.print(f"[bold red]{escape(save_prompt)}[/bold red]")
+        return
+
+    ctx = SimpleNamespace(deps=session)
+    summary_task = (
+        "Summarize our conversation so far into a concise research brief: "
+        "identify the single most prominently discussed entity name, key findings, "
+        "related entities, themes, and open questions."
+    )
+    with track_status(session, f"[bold cyan]Summarizing {selected_specialist.name} research...[/bold cyan]"):
+        summary_res = await execute_specialist_handoff(
+            ctx,
+            HandoffRequest(
+                specialist=selected_specialist.name,
+                task=summary_task,
+                skip_readability=True,
+            ),
+        )
+
+    if summary_res.output.startswith("Error:") or summary_res.output.startswith("Specialist ["):
+        console.print(f"[bold red]{escape(summary_res.output)}[/bold red]")
+        return
+
+    with track_status(session, "[bold green]Saving research via save_research_specialist...[/bold green]"):
+        save_res = await execute_specialist_handoff(
+            ctx,
+            HandoffRequest(
+                specialist="save_research_specialist",
+                command_name=save_cmd,
+                task=save_prompt,
+                context_summary=summary_res.output,
+            ),
+        )
+
+    console.print()
+    console.print(Markdown(str(save_res.output)))
+    console.print()
 
 
 def main():

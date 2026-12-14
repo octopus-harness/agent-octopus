@@ -9,6 +9,7 @@ from agent_octopus.config import Settings
 SpecialistName = Literal[
     "mythologist",
     "readability",
+    "save_research_specialist",
     "astronomer",
     "biologist",
     "chemist",
@@ -40,6 +41,10 @@ class HandoffRequest(BaseModel):
     context_summary: str | None = Field(
         default=None,
         description="Relevant conversational context or arguments needed for this task",
+    )
+    skip_readability: bool = Field(
+        default=False,
+        description="Skip the automated readability post-processing pass for this handoff",
     )
 
 

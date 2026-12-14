@@ -8,6 +8,7 @@ from agent_octopus.plan_parser import PlanOption
 from agent_octopus.tools import (
     ExitAppSignal,
     RestartSessionSignal,
+    SaveResearchSignal,
     make_exit_bottom_toolbar,
     make_global_key_bindings,
     make_options_bottom_toolbar,
@@ -23,6 +24,8 @@ def test_repl_bottom_toolbar_contains_ctrl_u():
     toolbar = make_repl_bottom_toolbar()
     result = toolbar()
     assert isinstance(result, HTML)
+    assert "Ctrl+S" in result.value
+    assert "Save" in result.value
     assert "Ctrl+U" in result.value
     assert "Switch specialist" in result.value
 
@@ -34,6 +37,7 @@ def test_plan_bottom_toolbar_contains_ctrl_u_when_active():
     result = toolbar()
     assert isinstance(result, HTML)
     assert "Recommended Plan" in result.value
+    assert "Ctrl+S" in result.value
     assert "Ctrl+U" in result.value
 
 
@@ -58,6 +62,22 @@ def test_repl_ctrl_u_key_binding_exits_with_restart_signal():
     mock_app.exit.assert_called_once()
     exc = mock_app.exit.call_args.kwargs["exception"]
     assert isinstance(exc, RestartSessionSignal)
+
+
+def test_ctrl_s_key_binding_exits_with_save_research_signal():
+    for kb in [
+        make_repl_key_bindings(),
+        make_plan_key_bindings(
+            [PlanOption(1, "Option 1", "tool1", "Do 1", "1. Option 1")],
+            {"selected_index": 0, "dismissed": False},
+        ),
+    ]:
+        bindings = kb.get_bindings_for_keys((Keys.ControlS,))
+        assert len(bindings) == 1
+        mock_app = MagicMock()
+        bindings[0].handler(SimpleNamespace(app=mock_app))
+        mock_app.exit.assert_called_once()
+        assert isinstance(mock_app.exit.call_args.kwargs["exception"], SaveResearchSignal)
 
 
 def test_global_ctrl_q_key_binding_exits_with_exit_signal():
@@ -98,6 +118,22 @@ def test_plan_ctrl_u_key_binding_exits_with_restart_signal():
     mock_app.exit.assert_called_once()
     exc = mock_app.exit.call_args.kwargs["exception"]
     assert isinstance(exc, RestartSessionSignal)
+
+
+def test_ctrl_s_key_binding_exits_with_save_research_signal():
+    for kb in [
+        make_repl_key_bindings(),
+        make_plan_key_bindings(
+            [PlanOption(1, "Option 1", "tool1", "Do 1", "1. Option 1")],
+            {"selected_index": 0, "dismissed": False},
+        ),
+    ]:
+        bindings = kb.get_bindings_for_keys((Keys.ControlS,))
+        assert len(bindings) == 1
+        mock_app = MagicMock()
+        bindings[0].handler(SimpleNamespace(app=mock_app))
+        mock_app.exit.assert_called_once()
+        assert isinstance(mock_app.exit.call_args.kwargs["exception"], SaveResearchSignal)
 
 
 def test_global_ctrl_q_key_binding_exits_with_exit_signal():

@@ -9,3 +9,6 @@ dist/
 build/
 mcp_config.json
 .logfire/
+
+.agents/
+.agents/plugins/logfire/mcp_config.json

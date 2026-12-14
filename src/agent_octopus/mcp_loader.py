@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 from typing import Any
+from fastmcp.client import Client as FastMCPClient
 from pydantic_ai import RunContext
 from pydantic_ai.mcp import StdioTransport, MCPToolset, CallToolFunc
 
@@ -276,5 +277,6 @@ def create_toolset_for_server(name: str, definition: MCPServerDefinition) -> MCP
         args=definition.args,
         env=merged_env,
     )
-    return MCPToolset(transport, process_tool_call=process_mcp_tool_call)
+    client = FastMCPClient(transport, mode="legacy")
+    return MCPToolset(client, process_tool_call=process_mcp_tool_call)
 
