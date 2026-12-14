@@ -1,7 +1,9 @@
 import asyncio
+from contextlib import contextmanager
 import shlex
 import sys
 import argparse
+import termios
 from types import SimpleNamespace
 from rich.console import Console
 from rich.markdown import Markdown
@@ -35,6 +37,33 @@ from agent_octopus.tools import (
 
 
 CATEGORY_HEADER_STYLE: str = "bold magenta"
+
+
+@contextmanager
+def preserve_terminal_state():
+    """
+    Saves and restores POSIX terminal attributes around subprocess/MCP work
+    when stdin is a TTY, preventing child processes from leaving the terminal
+    in a corrupted mode before prompt_toolkit prompts.
+    """
+    fd = None
+    saved_attrs = None
+    try:
+        if sys.stdin is not None and sys.stdin.isatty():
+            fd = sys.stdin.fileno()
+            saved_attrs = termios.tcgetattr(fd)
+    except (OSError, ValueError, termios.error):
+        fd = None
+        saved_attrs = None
+
+    try:
+        yield
+    finally:
+        if fd is not None and saved_attrs is not None:
+            try:
+                termios.tcsetattr(fd, termios.TCSANOW, saved_attrs)
+            except (OSError, ValueError, termios.error):
+                pass
 
 
 def render_grouped_commands_table(commands: list[ComCommand]) -> Table:
@@ -430,7 +459,9 @@ async def async_main():
                 continue
 
             try:
-                with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
+                with preserve_terminal_state(), track_status(
+                    session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"
+                ):
                     result = await execute_specialist_handoff(
                         SimpleNamespace(deps=session),
                         HandoffRequest(specialist=selected_specialist.name, task=resolved_prompt),
@@ -480,7 +511,9 @@ async def handle_save_research(
         "identify the single most prominently discussed entity name, key findings, "
         "related entities, themes, and open questions."
     )
-    with track_status(session, f"[bold cyan]Summarizing {selected_specialist.name} research...[/bold cyan]"):
+    with preserve_terminal_state(), track_status(
+        session, f"[bold cyan]Summarizing {selected_specialist.name} research...[/bold cyan]"
+    ):
         summary_res = await execute_specialist_handoff(
             ctx,
             HandoffRequest(
@@ -494,7 +527,9 @@ async def handle_save_research(
         console.print(f"[bold red]{escape(summary_res.output)}[/bold red]")
         return
 
-    with track_status(session, "[bold green]Saving research via save_research_specialist...[/bold green]"):
+    with preserve_terminal_state(), track_status(
+        session, "[bold green]Saving research via save_research_specialist...[/bold green]"
+    ):
         save_res = await execute_specialist_handoff(
             ctx,
             HandoffRequest(

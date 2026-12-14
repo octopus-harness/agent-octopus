@@ -77,6 +77,7 @@ def run_com_list(com_bin: str = "com") -> tuple[str, list[ComCommand]]:
     """
     result = subprocess.run(
         [com_bin, "list"],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,
@@ -193,6 +194,7 @@ def run_com_get(
         cmd.append("--raw")
     result = subprocess.run(
         cmd,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,

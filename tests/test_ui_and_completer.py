@@ -326,3 +326,44 @@ def test_selectable_specialists_excludes_readability():
     assert resolve_specialist_choice("999", selectable) is None
 
 
+def test_preserve_terminal_state_restores_tty_attrs():
+    import termios
+    from unittest.mock import MagicMock, patch
+    from agent_octopus.cli import preserve_terminal_state
+
+    fake_attrs = [1, 2, 3, 4, 5, 6, [b"\x00"]]
+    fake_stdin = MagicMock()
+    fake_stdin.isatty.return_value = True
+    fake_stdin.fileno.return_value = 0
+
+    with (
+        patch("agent_octopus.cli.sys.stdin", fake_stdin),
+        patch("agent_octopus.cli.termios.tcgetattr", return_value=fake_attrs) as mock_get,
+        patch("agent_octopus.cli.termios.tcsetattr") as mock_set,
+    ):
+        with preserve_terminal_state():
+            pass
+
+    mock_get.assert_called_once_with(0)
+    mock_set.assert_called_once_with(0, termios.TCSANOW, fake_attrs)
+
+
+def test_preserve_terminal_state_noops_when_not_tty():
+    from unittest.mock import MagicMock, patch
+    from agent_octopus.cli import preserve_terminal_state
+
+    fake_stdin = MagicMock()
+    fake_stdin.isatty.return_value = False
+
+    with (
+        patch("agent_octopus.cli.sys.stdin", fake_stdin),
+        patch("agent_octopus.cli.termios.tcgetattr") as mock_get,
+        patch("agent_octopus.cli.termios.tcsetattr") as mock_set,
+    ):
+        with preserve_terminal_state():
+            pass
+
+    mock_get.assert_not_called()
+    mock_set.assert_not_called()
+
+
