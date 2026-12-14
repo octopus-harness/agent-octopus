@@ -77,14 +77,32 @@ async def test_apply_readability_pass_success():
         output=polished_text,
     )
 
-    with patch("agent_octopus.specialists.execute_specialist_handoff", new=AsyncMock(return_value=mock_handoff_result)) as mock_handoff:
-        res = await apply_readability_pass(mock_ctx, raw_text, command_name="readable_text")
-        assert res == polished_text
-        mock_handoff.assert_called_once()
-        call_req = mock_handoff.call_args[0][1]
-        assert call_req.specialist == "readability"
-        assert call_req.command_name == "readable_text"
-        assert raw_text in call_req.task
+    with patch("agent_octopus.specialists.base.run_com_get", return_value=f"Rewrite {raw_text}") as mock_get:
+        with patch("agent_octopus.specialists.execute_specialist_handoff", new=AsyncMock(return_value=mock_handoff_result)) as mock_handoff:
+            res = await apply_readability_pass(mock_ctx, raw_text, command_name="readable_text")
+            assert res == polished_text
+            mock_get.assert_called_once_with("readable_text", args=[raw_text], com_bin=session.settings.com_bin)
+            mock_handoff.assert_called_once()
+            call_req = mock_handoff.call_args[0][1]
+            assert call_req.specialist == "readability"
+            assert call_req.command_name is None
+            assert call_req.task == f"Rewrite {raw_text}"
+
+
+@pytest.mark.asyncio
+async def test_apply_readability_pass_fallback_on_com_get_error():
+    console = Console(quiet=True)
+    session = SessionContext(settings=load_settings(), console=console)
+    mock_ctx = MagicMock()
+    mock_ctx.deps = session
+
+    raw_text = "Raw mythology output that must survive if com get fails."
+
+    with patch("agent_octopus.specialists.base.run_com_get", return_value="Error: Missing required argument(s)"):
+        with patch("agent_octopus.specialists.execute_specialist_handoff", new=AsyncMock()) as mock_handoff:
+            res = await apply_readability_pass(mock_ctx, raw_text)
+            assert res == raw_text
+            mock_handoff.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -102,8 +102,8 @@ def create_orchestrator_agent(model: Any = None) -> Agent[SessionContext, str]:
 
     @agent.tool
     async def get_command_help(ctx: RunContext[SessionContext], command_name: str) -> str:
-        """Run `com get <name>` to view a specific command's markdown runbook definition."""
-        return run_com_get(command_name, com_bin=ctx.deps.settings.com_bin)
+        """Run `com get <name> --raw` to view a specific command's raw markdown definition."""
+        return run_com_get(command_name, raw=True, com_bin=ctx.deps.settings.com_bin)
 
     @agent.tool
     async def delegate_to_specialist(

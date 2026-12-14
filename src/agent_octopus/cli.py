@@ -1,4 +1,5 @@
 import asyncio
+import shlex
 import sys
 import argparse
 from types import SimpleNamespace
@@ -15,7 +16,7 @@ from prompt_toolkit.styles import Style
 
 from agent_octopus.config import load_settings, get_model
 from agent_octopus.models import SessionContext, ComCommand, HandoffRequest, SpecialistName
-from agent_octopus.com_cli import run_com_list, category_sort_key, filter_commands_for_specialist
+from agent_octopus.com_cli import run_com_list, run_com_get, category_sort_key, filter_commands_for_specialist
 from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, execute_specialist_handoff
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
@@ -118,12 +119,49 @@ def resolve_user_input(
     if matched_cmd:
         if console:
             console.print(f"[dim]Mapped choice #{idx} to {matched_cmd.name}[/dim]")
-        return (
-            f"The user selected option {idx} ({matched_cmd.name}). "
-            f"Additional arguments provided by user: '{extra_args}'."
-        )
+        return f"{matched_cmd.name} {extra_args}".strip()
 
     return user_input
+
+
+def resolve_com_command_prompt(
+    user_input: str,
+    commands: list[ComCommand],
+    com_bin: str = "com",
+) -> tuple[str, str | None]:
+    """
+    If user_input invokes a `$$<name>` command belonging to `commands`,
+    parses its arguments with `shlex.split`, runs `com get <name> [args...]`,
+    and returns `(interpolated_prompt, None)`.
+
+    Returns `("", error_message)` if quoting is invalid or `com get` fails,
+    or `(user_input, None)` if the input is not a matching `$$` command.
+    """
+    stripped = user_input.strip()
+    if not stripped.startswith("$$"):
+        return user_input, None
+
+    parts = stripped.split(maxsplit=1)
+    cmd_token = parts[0]
+    remainder = parts[1] if len(parts) > 1 else ""
+
+    matched_cmd = next(
+        (c for c in commands if c.name.lower() == cmd_token.lower()),
+        None,
+    )
+    if not matched_cmd:
+        return user_input, None
+
+    try:
+        parsed_args = shlex.split(remainder) if remainder else []
+    except ValueError as e:
+        return "", f"Error: Invalid argument quoting for `{matched_cmd.name}`: {e}"
+
+    output = run_com_get(matched_cmd.raw_name, args=parsed_args, com_bin=com_bin)
+    if output.startswith("Error:"):
+        return "", output
+
+    return output, None
 
 
 class OctoCommandCompleter(Completer):
@@ -301,10 +339,25 @@ async def async_main():
 
         # If single shot execution was requested via -c / --once
         if args.once:
+            resolved_input = resolve_user_input(
+                user_input=args.once,
+                plan_options=[],
+                commands=filtered_cmds,
+                console=console,
+            )
+            resolved_prompt, cmd_err = resolve_com_command_prompt(
+                resolved_input,
+                filtered_cmds,
+                com_bin=settings.com_bin,
+            )
+            if cmd_err:
+                console.print(f"[bold red]{escape(cmd_err)}[/bold red]")
+                return
+
             with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
                 res = await execute_specialist_handoff(
                     SimpleNamespace(deps=session),
-                    HandoffRequest(specialist=selected_specialist.name, task=args.once),
+                    HandoffRequest(specialist=selected_specialist.name, task=resolved_prompt),
                 )
             console.print()
             console.print(Markdown(str(res.output)))
@@ -359,11 +412,20 @@ async def async_main():
                 console=console,
             )
 
+            resolved_prompt, cmd_err = resolve_com_command_prompt(
+                user_input,
+                filtered_cmds,
+                com_bin=settings.com_bin,
+            )
+            if cmd_err:
+                console.print(f"[bold red]{escape(cmd_err)}[/bold red]")
+                continue
+
             try:
                 with track_status(session, f"[bold green]{selected_specialist.name} thinking...[/bold green]"):
                     result = await execute_specialist_handoff(
                         SimpleNamespace(deps=session),
-                        HandoffRequest(specialist=selected_specialist.name, task=user_input),
+                        HandoffRequest(specialist=selected_specialist.name, task=resolved_prompt),
                     )
 
                 console.print()

@@ -4,7 +4,13 @@ from rich.table import Table
 
 from agent_octopus.models import ComCommand
 from agent_octopus.plan_parser import PlanOption
-from agent_octopus.cli import render_grouped_commands_table, OctoCommandCompleter, resolve_user_input
+from unittest.mock import patch
+from agent_octopus.cli import (
+    render_grouped_commands_table,
+    OctoCommandCompleter,
+    resolve_user_input,
+    resolve_com_command_prompt,
+)
 
 
 def sample_commands() -> list[ComCommand]:
@@ -188,11 +194,52 @@ def test_resolve_user_input_without_active_plan():
 
     # When no plan is active, '1' maps to commands[0] ($$add_research)
     resolved = resolve_user_input("1", plan_options=[], commands=commands)
-    assert "The user selected option 1 ($$add_research)" in resolved
+    assert resolved == "$$add_research"
+
+    resolved_with_arg = resolve_user_input("1 my note", plan_options=[], commands=commands)
+    assert resolved_with_arg == "$$add_research my note"
 
     # Non-digit input is untouched
     resolved_text = resolve_user_input("find me a god", plan_options=[], commands=commands)
     assert resolved_text == "find me a god"
+
+
+def test_resolve_com_command_prompt():
+    commands = [
+        ComCommand(index=1, name="$$god_find", raw_name="god_find", category="mythology", args="<name>", description="Find god"),
+    ]
+
+    with patch("agent_octopus.cli.run_com_get", return_value='Find the god/goddess "Odin" in Syncretica, read-only.') as mock_get:
+        prompt, err = resolve_com_command_prompt("$$god_find Odin", commands)
+        assert err is None
+        assert prompt == 'Find the god/goddess "Odin" in Syncretica, read-only.'
+        mock_get.assert_called_once_with("god_find", args=["Odin"], com_bin="com")
+
+    with patch("agent_octopus.cli.run_com_get", return_value="Interpolated") as mock_get:
+        prompt, err = resolve_com_command_prompt('$$god_find "Jupiter Ammon"', commands)
+        assert err is None
+        assert prompt == "Interpolated"
+        mock_get.assert_called_once_with("god_find", args=["Jupiter Ammon"], com_bin="com")
+
+    # Unclosed quote returns error without calling run_com_get
+    with patch("agent_octopus.cli.run_com_get") as mock_get:
+        prompt, err = resolve_com_command_prompt('$$god_find "unclosed', commands)
+        assert prompt == ""
+        assert err is not None and "Invalid argument quoting" in err
+        mock_get.assert_not_called()
+
+    # Missing required arg error from com get is surfaced
+    with patch("agent_octopus.cli.run_com_get", return_value="Error: Missing required argument(s) for 'god_find': name"):
+        prompt, err = resolve_com_command_prompt("$$god_find", commands)
+        assert prompt == ""
+        assert err is not None and "Missing required argument" in err
+
+    # Command not in active specialist's filtered_cmds passes through as plain text
+    with patch("agent_octopus.cli.run_com_get") as mock_get:
+        prompt, err = resolve_com_command_prompt("$$statesman_find France", commands)
+        assert err is None
+        assert prompt == "$$statesman_find France"
+        mock_get.assert_not_called()
 
 
 def test_resolve_user_input_choice_3_operational_next_steps():

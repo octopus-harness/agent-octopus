@@ -15,12 +15,12 @@ def test_run_com_list():
     # Check category parsing
     research_cmd = next(c for c in cmds if c.name == "$$add_research")
     assert research_cmd.category == "research"
-    assert research_cmd.args == "`[text]`"
+    assert research_cmd.args == "<text>"
     assert "Research Project" in research_cmd.description
 
     mythology_cmd = next(c for c in cmds if c.name == "$$god_find")
     assert mythology_cmd.category == "mythology"
-    assert mythology_cmd.args == "`<name>`"
+    assert mythology_cmd.args == "<name>"
 
     crm_cmd = next(c for c in cmds if c.name == "$$leads_get")
     assert crm_cmd.category == "crm"
@@ -33,10 +33,21 @@ def test_run_com_list():
 
 
 def test_run_com_get():
-    content = run_com_get("add_research")
-    assert "Usage: $$add_research" in content
+    content = run_com_get("add_research", args=["sample note"])
+    assert "Usage: $$add_research" not in content
+    assert "sample note" in content
     assert "tools.noteking" in content
 
-    # Test with $$ prefix
+    # Test with $$ prefix (no-arg command)
     content_with_dollar = run_com_get("$$content_prompt")
-    assert "Usage: $$content_prompt" in content_with_dollar
+    assert "Usage: $$content_prompt" not in content_with_dollar
+    assert content_with_dollar.strip() != ""
+
+    # Missing required arg fails fast
+    err = run_com_get("god_find")
+    assert err.startswith("Error:")
+    assert "Missing required argument" in err
+
+    # --raw preserves header and placeholders
+    raw_content = run_com_get("god_find", raw=True)
+    assert "Usage: $$god_find" in raw_content

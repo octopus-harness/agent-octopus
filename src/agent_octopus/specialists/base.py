@@ -97,14 +97,21 @@ async def apply_readability_pass(
         ctx.deps.console.print(
             f"[dim]Polishing output via readability specialist ($${command_name})...[/dim]"
         )
+        interpolated_prompt = run_com_get(
+            command_name,
+            args=[raw_text],
+            com_bin=ctx.deps.settings.com_bin,
+        )
+        if interpolated_prompt.startswith("Error:"):
+            ctx.deps.console.print(
+                f"[yellow]Warning: Readability command failed: {interpolated_prompt}. Preserving raw output.[/yellow]"
+            )
+            return raw_text
+
         rewrite_req = HandoffRequest(
             specialist="readability",
-            command_name=command_name,
-            task=(
-                f"Pass the following text through the $${command_name} command runbook and return "
-                f"ONLY the rewritten readable prose without any changelog, list of changes made, "
-                f"explanations, or meta-commentary:\n\n{raw_text}"
-            ),
+            command_name=None,
+            task=interpolated_prompt,
             context_summary=f"Rewriting specialist output for readability in user voice: {raw_text[:200]}",
         )
         pkg = _get_specialists_module()
@@ -147,13 +154,7 @@ async def execute_specialist_handoff(
             output=f"Error: Specialist '{request.specialist}' is not recognized.",
         )
 
-    # 1. Fetch command markdown runbook if specified
-    runbook_context = ""
-    if request.command_name:
-        runbook = run_com_get(request.command_name, com_bin=session.settings.com_bin)
-        runbook_context = f"\n\n### COMMAND RUNBOOK ({request.command_name}):\n{runbook}\n"
-
-    # 2. Build history/context from shared ledger
+    # 1. Build history/context from shared ledger
     recent_ledger = ""
     if session.shared_ledger:
         recent_ledger = "\n\n### RECENT WORK IN THIS SESSION:\n"
@@ -164,7 +165,6 @@ async def execute_specialist_handoff(
     system_prompt = render_specialist_system_prompt(spec.system_prompt, session.settings)
     extra_instructions = (
         f"{system_prompt}\n"
-        f"{runbook_context}"
         f"{recent_ledger}\n"
     )
 
@@ -210,10 +210,13 @@ async def execute_specialist_handoff(
             parsed_options = parse_options_input(options)
             return await ask_user_interactive(sub_ctx.deps, question_text, parsed_options)
 
-        prompt_text = (
-            f"TASK: {request.task}\n"
-            f"CONTEXT: {request.context_summary or 'None'}"
-        )
+        if request.context_summary:
+            prompt_text = (
+                f"TASK: {request.task}\n"
+                f"CONTEXT: {request.context_summary}"
+            )
+        else:
+            prompt_text = request.task
 
         history = session.specialist_histories.get(request.specialist, [])
         try:

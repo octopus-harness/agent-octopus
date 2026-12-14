@@ -173,13 +173,22 @@ def run_com_list(com_bin: str = "com") -> tuple[str, list[ComCommand]]:
     return raw_output, commands
 
 
-def run_com_get(name: str, com_bin: str = "com") -> str:
+def run_com_get(
+    name: str,
+    args: list[str] | None = None,
+    *,
+    raw: bool = False,
+    com_bin: str = "com",
+) -> str:
     """
-    Executes `com get <name>` to read the markdown definition of a command.
+    Executes `com get <name> [args...] [--raw]` to retrieve a command's interpolated body.
     """
     cleaned_name = name.strip().removeprefix("$$")
+    cmd = [com_bin, "get", cleaned_name, *(args or [])]
+    if raw:
+        cmd.append("--raw")
     result = subprocess.run(
-        [com_bin, "get", cleaned_name],
+        cmd,
         capture_output=True,
         text=True,
         check=False,
