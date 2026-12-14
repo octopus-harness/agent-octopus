@@ -289,8 +289,8 @@ def test_filter_commands_for_specialist_and_completer():
     ]
 
     myth_cmds = filter_commands_for_specialist(all_cmds, SPECIALISTS["mythologist"].com_categories)
-    assert [c.name for c in myth_cmds] == ["$$god_find", "$$god_save_research"]
-    assert [c.index for c in myth_cmds] == [1, 2]
+    assert [c.name for c in myth_cmds] == ["$$god_find"]
+    assert [c.index for c in myth_cmds] == [1]
 
     statesman_cmds = filter_commands_for_specialist(all_cmds, SPECIALISTS["statesman"].com_categories)
     assert [c.name for c in statesman_cmds] == ["$$statesman_find"]
@@ -305,7 +305,7 @@ def test_filter_commands_for_specialist_and_completer():
     event = CompleteEvent(completion_requested=False)
     names = [c.text.strip() for c in completer.get_completions(doc, event)]
     assert "$$god_find" in names
-    assert "$$god_save_research" in names
+    assert "$$god_save_research" not in names
     assert "$$statesman_find" not in names
     assert "$$help" not in names
 
@@ -318,6 +318,7 @@ def test_selectable_specialists_excludes_readability():
     assert "mythologist" in names
     assert "statesman" in names
     assert "readability" not in names
+    assert "save_research_specialist" not in names
 
     assert resolve_specialist_choice("1", selectable) == selectable[0]
     assert resolve_specialist_choice("mythologist", selectable).name == "mythologist"

@@ -52,7 +52,11 @@ def filter_commands_for_specialist(
     if not allowed:
         return []
 
-    filtered = [c for c in commands if c.category.lower() in allowed]
+    filtered = [
+        c
+        for c in commands
+        if c.category.lower() in allowed and not c.raw_name.endswith("_save_research")
+    ]
     return [
         ComCommand(
             index=i,

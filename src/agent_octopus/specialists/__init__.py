@@ -13,10 +13,12 @@ from .chemist import SPECIALIST as chemist_specialist
 from .mythologist import SPECIALIST as mythologist_specialist
 from .physicist import SPECIALIST as physicist_specialist
 from .readability import SPECIALIST as readability_specialist
+from .save_research import SPECIALIST as save_research_specialist
 from .statesman import SPECIALIST as statesman_specialist
 
 SPECIALISTS: dict[SpecialistName, SpecialistDefinition] = {
     "readability": readability_specialist,
+    "save_research_specialist": save_research_specialist,
     "mythologist": mythologist_specialist,
     "astronomer": astronomer_specialist,
     "biologist": biologist_specialist,

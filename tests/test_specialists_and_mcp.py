@@ -47,9 +47,13 @@ def test_mcp_config_loading():
 
 
 def test_specialists_mapping():
-    assert len(SPECIALISTS) == 7
+    assert len(SPECIALISTS) == 8
     assert "readability" in SPECIALISTS
     assert SPECIALISTS["readability"].mcp_servers == ["memorable"]
+    assert "save_research_specialist" in SPECIALISTS
+    assert SPECIALISTS["save_research_specialist"].mcp_servers == ["memorable", "noteking"]
+    assert SPECIALISTS["save_research_specialist"].user_selectable is False
+    assert SPECIALISTS["save_research_specialist"].apply_readability_pass is False
     mcp_defs = load_mcp_config("mcp_config.json")
 
     for spec_name, spec in SPECIALISTS.items():
@@ -65,7 +69,8 @@ def test_mythologist_planning_prompt():
     assert "compute_clusters" in mythology_spec.system_prompt
     assert "create_cluster_snapshot" in mythology_spec.system_prompt
     assert "generate_deep_synthesis" in mythology_spec.system_prompt
-    assert "$$god_save_research" in mythology_spec.system_prompt
+    assert "$$god_save_research" not in mythology_spec.system_prompt
+    assert "provide 5 distinct" in mythology_spec.system_prompt
     assert "wait_for_cluster_report" in mythology_spec.system_prompt
     assert "NEVER create duplicates" in mythology_spec.system_prompt
     assert mythology_spec.apply_readability_pass is True
@@ -155,7 +160,8 @@ def test_cinderblock_specialists_planning_prompts_and_web_urls():
         spec = SPECIALISTS[spec_name]
         assert spec.apply_readability_pass is True
         assert find_cmd in spec.system_prompt
-        assert save_cmd in spec.system_prompt
+        assert save_cmd not in spec.system_prompt
+        assert "provide 5 distinct" in spec.system_prompt
         assert "Recommended Next Steps & Actions" in spec.system_prompt
         assert "find_counterparts" in spec.system_prompt
         assert "compute_clusters" in spec.system_prompt

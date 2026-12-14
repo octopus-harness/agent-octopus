@@ -22,7 +22,11 @@ class ExitAppSignal(Exception):
     """Signal raised when the user presses Ctrl+Q to exit the application."""
 
 
-SHORTCUT_BAR_HTML = "<b>Ctrl+U</b>: Switch specialist (new session)  |  <b>Ctrl+Q</b>: Exit"
+class SaveResearchSignal(Exception):
+    """Signal raised when the user presses Ctrl+S to save research."""
+
+
+SHORTCUT_BAR_HTML = "<b>Ctrl+S</b>: Save  |  <b>Ctrl+U</b>: Switch specialist (new session)  |  <b>Ctrl+Q</b>: Exit"
 EXIT_BAR_HTML = "<b>Ctrl+Q</b>: Exit"
 
 
@@ -52,6 +56,10 @@ def make_exit_bottom_toolbar():
 def make_repl_key_bindings() -> KeyBindings:
     """Creates prompt_toolkit KeyBindings for the main REPL prompt."""
     kb = KeyBindings()
+
+    @kb.add("c-s")
+    def _save(event):
+        event.app.exit(exception=SaveResearchSignal())
 
     @kb.add("c-u")
     def _restart(event):
@@ -116,6 +124,10 @@ def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBinding
     def _esc(event):
         state["dismissed"] = True
         event.app.invalidate()
+
+    @kb.add("c-s")
+    def _save(event):
+        event.app.exit(exception=SaveResearchSignal())
 
     @kb.add("c-u")
     def _restart(event):
@@ -317,6 +329,10 @@ def make_options_key_bindings(options: list[str], state: dict) -> KeyBindings:
     def _esc(event):
         state["dismissed"] = True
         event.app.invalidate()
+
+    @kb.add("c-s")
+    def _save(event):
+        event.app.exit(exception=SaveResearchSignal())
 
     @kb.add("c-u")
     def _restart(event):
