@@ -149,6 +149,16 @@ cd agent-octopus
 uv sync
 ```
 
+### Configure Starter Runbooks (`octo-com-runbooks`)
+
+Clone [`octo-com-runbooks`](https://github.com/octopus-harness/octo-com-runbooks) for the starter `$$` commands that power the agents out of the box before you customize them for your own workflow:
+
+```bash
+git clone https://github.com/octopus-harness/octo-com-runbooks.git
+com config set-dir ./octo-com-runbooks
+# Or set OCTO_COMMANDS_DIR=/path/to/octo-com-runbooks
+```
+
 Create a `.env` file in the project root to configure your LLM endpoint, `mcp_config.json` path, and optional Cinderblock web URLs (see [`src/agent_octopus/config.py`](src/agent_octopus/config.py)):
 
 ```env
