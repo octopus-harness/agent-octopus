@@ -23,9 +23,19 @@ CINDERBLOCK_SAVE_COMMANDS: dict[str, str] = {
     "statesman": "statesman_save_research",
 }
 
+CINDERBLOCK_SAVE_TO_NOTEBOOK_COMMANDS: dict[str, str] = {
+    "mythologist": "god_save_to_notebook",
+    "astronomer": "astronomer_save_to_notebook",
+    "biologist": "biologist_save_to_notebook",
+    "chemist": "chemist_save_to_notebook",
+    "physicist": "physicist_save_to_notebook",
+    "statesman": "statesman_save_to_notebook",
+}
+
 PERSISTENCE_COMMANDS: set[str] = {
     "add_research",
     *CINDERBLOCK_SAVE_COMMANDS.values(),
+    *CINDERBLOCK_SAVE_TO_NOTEBOOK_COMMANDS.values(),
 }
 
 

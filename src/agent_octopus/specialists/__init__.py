@@ -14,11 +14,13 @@ from .mythologist import SPECIALIST as mythologist_specialist
 from .physicist import SPECIALIST as physicist_specialist
 from .readability import SPECIALIST as readability_specialist
 from .save_research import SPECIALIST as save_research_specialist
+from .save_to_notebook import SPECIALIST as save_to_notebook_specialist
 from .statesman import SPECIALIST as statesman_specialist
 
 SPECIALISTS: dict[SpecialistName, SpecialistDefinition] = {
     "readability": readability_specialist,
     "save_research_specialist": save_research_specialist,
+    "save_to_notebook_specialist": save_to_notebook_specialist,
     "mythologist": mythologist_specialist,
     "astronomer": astronomer_specialist,
     "biologist": biologist_specialist,

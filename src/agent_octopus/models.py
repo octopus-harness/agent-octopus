@@ -10,6 +10,7 @@ SpecialistName = Literal[
     "mythologist",
     "readability",
     "save_research_specialist",
+    "save_to_notebook_specialist",
     "astronomer",
     "biologist",
     "chemist",
