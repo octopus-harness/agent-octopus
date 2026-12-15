@@ -20,7 +20,7 @@ from agent_octopus.config import load_settings, get_model
 from agent_octopus.models import SessionContext, ComCommand, HandoffRequest, SpecialistName
 from agent_octopus.com_cli import run_com_list, run_com_get, category_sort_key, filter_commands_for_specialist
 from agent_octopus.specialists import SPECIALISTS, SpecialistDefinition, apply_readability_pass, execute_specialist_handoff
-from agent_octopus.orchestrator import CINDERBLOCK_SAVE_COMMANDS
+from agent_octopus.orchestrator import CINDERBLOCK_SAVE_COMMANDS, CINDERBLOCK_SAVE_TO_NOTEBOOK_COMMANDS
 from agent_octopus.observability import setup_observability
 from agent_octopus.plan_parser import extract_plan_options, PlanOption
 from agent_octopus.tools import (
@@ -28,6 +28,7 @@ from agent_octopus.tools import (
     ExitAppSignal,
     RestartSessionSignal,
     SaveResearchSignal,
+    SaveToNotebookSignal,
     make_exit_bottom_toolbar,
     make_global_key_bindings,
     make_repl_bottom_toolbar,
@@ -428,6 +429,12 @@ async def async_main():
                 except Exception as e:
                     console.print(f"[bold red]Error saving research:[/bold red] {e}")
                 continue
+            except SaveToNotebookSignal:
+                try:
+                    await handle_save_to_notebook(session, selected_specialist, console)
+                except Exception as e:
+                    console.print(f"[bold red]Error saving to notebook:[/bold red] {e}")
+                continue
             except EnhancedReadabilitySignal:
                 try:
                     await handle_enhanced_readability(session, console)
@@ -515,24 +522,24 @@ async def handle_enhanced_readability(
     console.print()
 
 
-async def handle_save_research(
+async def _handle_save_flow(
     session: SessionContext,
     selected_specialist: SpecialistDefinition,
     console: Console,
+    *,
+    command_map: dict[str, str],
+    target_specialist: SpecialistName,
+    missing_cmd_label: str,
+    save_status: str,
 ) -> None:
-    """
-    Two-step save flow triggered by Ctrl+S:
-    1. Ask the active specialist to summarize the conversation so far.
-    2. Resolve `<domain>_save_research` via `com get` and hand off to
-       `save_research_specialist` with the summary as context.
-    """
+    """Shared two-step save flow: summarize with active specialist, then hand off to target specialist."""
     if not session.specialist_histories.get(selected_specialist.name):
         console.print("[yellow]Nothing to save yet — start a conversation with the specialist first.[/yellow]")
         return
 
-    save_cmd = CINDERBLOCK_SAVE_COMMANDS.get(selected_specialist.name)
+    save_cmd = command_map.get(selected_specialist.name)
     if not save_cmd:
-        console.print(f"[yellow]No save research command configured for '{selected_specialist.name}'.[/yellow]")
+        console.print(f"[yellow]No {missing_cmd_label} command configured for '{selected_specialist.name}'.[/yellow]")
         return
 
     save_prompt = run_com_get(save_cmd, com_bin=session.settings.com_bin)
@@ -562,13 +569,11 @@ async def handle_save_research(
         console.print(f"[bold red]{escape(summary_res.output)}[/bold red]")
         return
 
-    with preserve_terminal_state(), track_status(
-        session, "[bold green]Saving research via save_research_specialist...[/bold green]"
-    ):
+    with preserve_terminal_state(), track_status(session, save_status):
         save_res = await execute_specialist_handoff(
             ctx,
             HandoffRequest(
-                specialist="save_research_specialist",
+                specialist=target_specialist,
                 command_name=save_cmd,
                 task=save_prompt,
                 context_summary=summary_res.output,
@@ -578,6 +583,50 @@ async def handle_save_research(
     console.print()
     console.print(Markdown(str(save_res.output)))
     console.print()
+
+
+async def handle_save_research(
+    session: SessionContext,
+    selected_specialist: SpecialistDefinition,
+    console: Console,
+) -> None:
+    """
+    Two-step save flow triggered by Ctrl+S:
+    1. Ask the active specialist to summarize the conversation so far.
+    2. Resolve `<domain>_save_research` via `com get` and hand off to
+       `save_research_specialist` with the summary as context.
+    """
+    await _handle_save_flow(
+        session,
+        selected_specialist,
+        console,
+        command_map=CINDERBLOCK_SAVE_COMMANDS,
+        target_specialist="save_research_specialist",
+        missing_cmd_label="save research",
+        save_status="[bold green]Saving research via save_research_specialist...[/bold green]",
+    )
+
+
+async def handle_save_to_notebook(
+    session: SessionContext,
+    selected_specialist: SpecialistDefinition,
+    console: Console,
+) -> None:
+    """
+    Two-step save flow triggered by Ctrl+Y:
+    1. Ask the active specialist to summarize the conversation so far.
+    2. Resolve `<domain>_save_to_notebook` via `com get` and hand off to
+       `save_to_notebook_specialist` with the summary as context.
+    """
+    await _handle_save_flow(
+        session,
+        selected_specialist,
+        console,
+        command_map=CINDERBLOCK_SAVE_TO_NOTEBOOK_COMMANDS,
+        target_specialist="save_to_notebook_specialist",
+        missing_cmd_label="save to notebook",
+        save_status="[bold green]Saving research to Jupyter notebook via save_to_notebook_specialist...[/bold green]",
+    )
 
 
 def main():

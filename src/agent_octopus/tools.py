@@ -26,11 +26,15 @@ class SaveResearchSignal(Exception):
     """Signal raised when the user presses Ctrl+S to save research."""
 
 
+class SaveToNotebookSignal(Exception):
+    """Signal raised when the user presses Ctrl+Y to save research to a Jupyter notebook."""
+
+
 class EnhancedReadabilitySignal(Exception):
     """Signal raised when the user presses Ctrl+E to enhance readability."""
 
 
-SHORTCUT_BAR_HTML = "<b>Ctrl+S</b>: Save  |  <b>Ctrl+E</b>: Enhanced Readability  |  <b>Ctrl+U</b>: Switch specialist (new session)  |  <b>Ctrl+Q</b>: Exit"
+SHORTCUT_BAR_HTML = "<b>Ctrl+S</b>: Save  |  <b>Ctrl+Y</b>: Save to Jupyter Notebook  |  <b>Ctrl+E</b>: Enhanced Readability  |  <b>Ctrl+U</b>: Switch specialist (new session)  |  <b>Ctrl+Q</b>: Exit"
 EXIT_BAR_HTML = "<b>Ctrl+Q</b>: Exit"
 
 
@@ -64,6 +68,10 @@ def make_repl_key_bindings() -> KeyBindings:
     @kb.add("c-s")
     def _save(event):
         event.app.exit(exception=SaveResearchSignal())
+
+    @kb.add("c-y")
+    def _save_to_notebook(event):
+        event.app.exit(exception=SaveToNotebookSignal())
 
     @kb.add("c-e")
     def _enhance_readability(event):
@@ -136,6 +144,10 @@ def make_plan_key_bindings(options: list[PlanOption], state: dict) -> KeyBinding
     @kb.add("c-s")
     def _save(event):
         event.app.exit(exception=SaveResearchSignal())
+
+    @kb.add("c-y")
+    def _save_to_notebook(event):
+        event.app.exit(exception=SaveToNotebookSignal())
 
     @kb.add("c-e")
     def _enhance_readability(event):
@@ -345,6 +357,10 @@ def make_options_key_bindings(options: list[str], state: dict) -> KeyBindings:
     @kb.add("c-s")
     def _save(event):
         event.app.exit(exception=SaveResearchSignal())
+
+    @kb.add("c-y")
+    def _save_to_notebook(event):
+        event.app.exit(exception=SaveToNotebookSignal())
 
     @kb.add("c-e")
     def _enhance_readability(event):

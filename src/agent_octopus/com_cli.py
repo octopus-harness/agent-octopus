@@ -55,7 +55,11 @@ def filter_commands_for_specialist(
     filtered = [
         c
         for c in commands
-        if c.category.lower() in allowed and not c.raw_name.endswith("_save_research")
+        if (
+            c.category.lower() in allowed
+            and not c.raw_name.endswith("_save_research")
+            and not c.raw_name.endswith("_save_to_notebook")
+        )
     ]
     return [
         ComCommand(
